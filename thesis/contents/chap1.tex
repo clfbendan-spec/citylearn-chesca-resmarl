@@ -10,8 +10,9 @@ CityLearn为上述控制器提供共同的仿真环境，按设备模型计算�
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.90\textwidth]{images/intro_20261118/background.png}
+    \includegraphics[width=0.98\textwidth]{images/intro_20261118/background.png}
     \bicaption{建筑群能源协同管理的研究背景与核心内容}{Research background and core contents of building-cluster energy coordination}
+    \par\smallskip{\footnotesize 注：图中TFEC表示分级柔性约束能源控制，District-MARL表示区域协同多智能体强化学习，NoControl表示无控制基准。}
     \label{fig:chap1-background}
 \end{figure}
 
@@ -23,7 +24,7 @@ CityLearn为上述控制器提供共同的仿真环境，按设备模型计算�
 
 社区峰值下降有时靠单栋楼放电，有时靠几栋楼错开充电时间。多智能体强化学习常采用集中训练、分散执行（Centralized Training with Decentralized Execution，CTDE）的思路，训练时评论家网络读取多楼联合信息，实际运行时每栋楼仍只根据局部观测生成控制动作\cite{lowe2017}。MADDPG就把集中式评论家用于连续控制。多楼协作时还要分清每栋楼对社区结果贡献了多少。COMA固定其他智能体的动作，先按当前策略为各候选动作分配的概率计算加权平均价值，再从实际所选动作的价值中减去这一平均值，以估计该楼的贡献\cite{foerster2018counterfactual}。QMIX换用单调混合网络，把各楼局部价值合在一起\cite{rashid2018}。不同邻楼信息的重要程度不一，演员-注意力-评论家算法（AAC）便在评论家里按注意力权重汇总邻楼特征\cite{iqbal2019attention}。在CityLearn场景中，Kathirgamanathan等人使用集中式软演员-评论家算法（SAC）学习了多栋建筑的储能调度策略\cite{kathirgamanathan2020}。
 
-CityLearn国际挑战赛固定多建筑数据集和评分接口\cite{citylearnchallenge2023}，不同届次的赛题演变见Nagy等人的整理\cite{nagy2025fouryears}。围绕这一统一基准，现有研究形成了分层规则规划与端到端学习两类代表路线。CHESCA在公开评测中通过短期预测与分层调度兼顾削峰和节费，而Costea则在同一CityLearn基准下直接从观测生成动作，将单智能体PPO与3种多智能体PPO方案进行了横向比较\cite{costea2024}。
+CityLearn国际挑战赛固定多建筑数据集和评分接口\cite{citylearnchallenge2023}，不同届次的赛题演变见Nagy等人的整理\cite{nagy2025fouryears}。围绕这一统一基准，现有研究形成了分层规则规划与端到端学习等路线。CHESCA在公开评测中通过短期预测与分层调度兼顾削峰和节费。近期的智能社区研究则考察了局部策略驱动的多智能体需求侧管理，并同时关注社区负荷曲线、能源成本与用户满意度\cite{wilk2024}。Costea在CityLearn基准下比较了单智能体PPO与3种多智能体PPO方案\cite{costea2024}。
 
 \subsection{兼顾室温舒适的控制方法与仿真平台研究}
 当控制范围从单楼扩展到社区时，决策依据也从单个智能体的局部回报\cite{zou2020rlsurvey}转向多智能体的协作目标。由于各楼独自节费与社区共同削峰并不总是一致，这类合作与竞争关系常可借助博弈理论加以分析\cite{wang2021magame}。除了协调电费与峰值，实际调度还必须兼顾住户的室内温度舒适。在设备运行约束的处理上，凌飞等人将室温偏离舒适区间纳入奖励函数，并采用PID-Lagrange方法处理储能与电动汽车的运行约束\cite{lingfei2025}。然而，训练阶段对舒适度越界扣分，并不等同于评估阶段每栋楼都能达标。因此，本研究在横向比较不同控制器时，会另行逐栋核查室内温度，避免用社区节省的电费掩盖个别楼栋的舒适度问题。
@@ -43,14 +44,18 @@ CityLearn国际挑战赛固定多建筑数据集和评分接口\cite{citylearnch
         \toprule
         框架          & 物理引擎       & 社区导入及单位换算 & 室温模型训练  & 只读版本发布 & 多控制器异步编排 & 网页逐步诊断 \\
         \midrule
-        BOPTEST     & Modelica模型 & 配置测试建筑    & 建筑热模型   & 另配     & 测试接口     & 查询测点   \\
-        BuildingGym & EnergyPlus & 配置建筑模型    & 建筑热模型   & 另配     & 训练、选模    & 训练可视化  \\
-        Sinergym    & EnergyPlus & 建筑与天气配置   & 建筑热模型   & 另配     & 环境与训练接口  & 日志监控   \\
-        原生CityLearn & 设备与室温动态模型  & 场景文件      & 可载入模型   & 按文件组织  & 控制器接口    & 轨迹需处理  \\
+        BOPTEST     & Modelica模型 & 配置测试建筑    & 建筑热模型   & 另配\textsuperscript{1}     & 测试接口     & 查询测点   \\
+        BuildingGym & EnergyPlus & 配置建筑模型    & 建筑热模型   & 另配\textsuperscript{1}     & 训练、选模    & 训练可视化  \\
+        Sinergym    & EnergyPlus & 建筑与天气配置   & 建筑热模型   & 另配\textsuperscript{1}     & 环境与训练接口  & 日志监控   \\
+        原生CityLearn & 设备与室温动态模型  & 场景文件      & 可载入模型   & 按文件组织\textsuperscript{2}  & 控制器接口    & 轨迹需处理\textsuperscript{3}  \\
         本研究平台       & CityLearn  & 逐楼校验与换算   & 逐楼训练、验证 & 清单与版本号 & 训练后选模评估  & 按楼及步查询 \\
         \bottomrule
     \end{tabular}
 \end{table}
+\par\smallskip{\footnotesize
+\textsuperscript{1}“另配”仅指按本研究的社区数据导入、校验、只读版本发布和网页任务流程，仍需补充相应的任务管理功能，不表示该框架不具备任何数据或任务管理能力。
+\textsuperscript{2}原生CityLearn通过场景文件组织环境输入。本研究平台进一步为审核后的输入建立只读版本和校验清单。
+\textsuperscript{3}原生接口可生成运行结果。本研究平台增加按任务、建筑和时间步查询轨迹的页面。}
 
 表\ref{tab:platform-framework-comparison}中，BOPTEST用可重复启动的标准测试建筑检验控制器，BuildingGym支持训练可视化和模型选择，Sinergym提供环境配置、日志与训练接口。对本研究的3栋住宅，室温模型还需与设备参数和历史序列绑定。原生CityLearn虽可按场景载入这些输入，但缺少版本管理。本研究平台把审核后的输入保存为只读版本，使研究人员能够顺着异常结果查到当次任务使用的建筑文件。
 
@@ -59,8 +64,9 @@ CityLearn国际挑战赛固定多建筑数据集和评分接口\cite{citylearnch
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.90\textwidth]{images/intro_20261118/problems.png}
+    \includegraphics[width=0.98\textwidth]{images/intro_20261118/problems.png}
     \bicaption{建筑群多控制器实验的核心问题与平台改进方案}{Core problems of multi-controller building-cluster experiments and platform improvement schemes}
+    \par\smallskip{\footnotesize 注：图中TFEC、District-MARL与AAC-MADRL分别为本研究对比的规则控制与多智能体强化学习方法。图示问题对应数据对齐、评价口径统一、模型筛选和运行轨迹追溯。}
     \label{fig:chap1-problems}
 \end{figure}
 
@@ -80,8 +86,9 @@ CityLearn国际挑战赛固定多建筑数据集和评分接口\cite{citylearnch
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.90\textwidth]{images/intro_20261118/workflow.png}
+    \includegraphics[width=0.98\textwidth]{images/intro_20261118/workflow.png}
     \bicaption{平台多控制器接入、训练编排与实验诊断总体流程}{Overall workflow of multi-controller integration, training orchestration, and experimental diagnosis}
+    \par\smallskip{\footnotesize 注：NoControl为无控制基准，BasicRBC为简单规则控制，CHESCA为社区分层能源系统协调算法，TFEC为分级柔性约束能源控制。SAC、IPPO、MAPPO、District-MARL和AAC-MADRL为学习控制方法。}
     \label{fig:chap1-exp-flow}
 \end{figure}
 

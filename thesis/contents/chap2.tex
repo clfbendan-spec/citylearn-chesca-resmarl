@@ -127,6 +127,14 @@
 \section{CHESCA分层控制与TFEC策略}\label{sec:chesca-method}
 CHESCA利用短期用电功率预测与设备运行规则，将建筑群控制分为单楼设备控制和社区电池协同调度2个层次。本研究沿用这一分层结构实现分级柔性约束能源控制（Tiered Flexible-Constraint Energy Control，TFEC）。TFEC根据社区刚需用电功率相对历史均值的突增程度连续调节各楼空调制冷动作，用电功率达到高阈值时还可按配置联动电池放电。本研究另行修复了CityLearn环境中生活热水（Domestic Hot Water，DHW）储罐的状态更新错误，原代码在更新时误用了采暖储能的容量参数。该修复改变环境对生活热水储罐动作的响应，不属于TFEC控制逻辑，二者在实验中分别核查。
 
+生活热水储罐通道的动作比例记为$a^{\mathrm{dhw}}_{i,t}$，储罐容量记为$C^{\mathrm{dhw}}_i$，该步请求的热量为
+\begin{equation}
+    \label{eq:dhw-storage-capacity-fix}
+    Q^{\mathrm{dhw,req}}_{i,t}
+    =a^{\mathrm{dhw}}_{i,t}C^{\mathrm{dhw}}_i .
+\end{equation}
+原环境误将$C^{\mathrm{dhw}}_i$替换为采暖储能容量$C^{\mathrm{heating}}_i$。本地夏季场景未配置采暖储能，该容量为零，导致储罐动作请求被置零。修复只更正动作比例对应的容量参数，后续充放热量仍受原有设备功率、储罐容量与状态约束。该开关在仿真环境层生效，不依赖控制策略。
+
 CHESCA的单步流程如图\ref{CHESCA单步流程图}所示，包括短期预测、单楼设备控制和社区电池调度3个阶段。预测模块先估计后续气温、刚需用电、生活热水需求和光伏发电功率，再交由单楼控制器生成制冷与储罐动作$a_{i,t}^{\mathrm{tmp}}$、$a_{i,t}^{\mathrm{dhw}}$。最后，社区协调器结合预测净用电和电池SOC，通过逐楼树搜索确定$a_{i,t}^{\mathrm{ele}}$。
 \begin{figure}[!htbp]
     \centering

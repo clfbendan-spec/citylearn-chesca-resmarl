@@ -24,9 +24,50 @@ MAPPO学习率敏感性对照 & 120轮；3档学习率、每档3个种子 & 各�
 
 这组超参数沿用了平台连续控制脚本的默认配置，横向对比时固定训练轮数和公共参数，没有给单个算法单独调整学习率或折扣因子。实验另加了一组MAPPO学习率敏感性测试，保持120轮训练和其余参数不变，对比3档学习率，每档在种子3、8和11下各训练1次。
 
+为界定规则对照的公平比较范围，表\ref{tab:rule-fairness}汇总了两种规则共用的输入、时间范围和环境条件。单阈值削峰与TFEC均依据当步社区刚需用电及截至当步的历史均值构造突增信号，不读取未来用电预测。两者的差异在于单阈值规则达到固定阈值后触发，TFEC则在$(5,6)$区间连续调节。两者均按先计算当步动作、再推进环境一步的顺序评估。
+
+\begin{table}[!htbp]
+\centering
+\small
+\bicaption{单阈值削峰与TFEC规则对照的公平性条件}{Fair-comparison conditions for single-threshold and TFEC rules}
+\label{tab:rule-fairness}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{P{6em}P{21.5em}}
+\toprule
+比较条件 & 统一设置 \\ \midrule
+输入数据 & 同一数据版本、天气、电价、刚需用电功率和设备配置 \\
+信息范围 & 使用当步刚需用电功率及截至当步的历史均值，不读取未来用电 \\
+时间范围 & 本地720个状态点、在线2208个状态点 \\
+动作步序 & 先计算动作，再调用环境步进 \\
+环境修复 & 对两种规则分别设置修复关闭与开启 \\
+评价指标 & 社区峰值/kW、电费/USD、碳排/kg及舒适度比例 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+储罐修复开关由环境配置控制，原则上与控制器类型无关。本章只对单阈值削峰和TFEC系统比较了修复关闭与开启的结果。强化学习横向比较没有重复进行两种修复状态下的交叉实验，其结果仅对应各任务实际记录的固定环境配置，不能据此判断修复对所有控制器的影响。
+
 \section{规则控制与多智能体学习实验结果}
 \subsection{TFEC连续调节与生活热水储罐状态更新对照}
 表\ref{tab:dhw-unlock}列出了单阈值削峰与TFEC连续调节、储罐状态更新修复关闭与开启组成的$2\times2$交叉结果。TFEC采用$(5,6)$这组阈值，其余削峰参数和单阈值配置保持一致。表中本地数据的越界比例按内部总体越界率统计，在线数据则按官方不适比例统计，同一削峰规则在储罐修复前后的越界比例没有变化。固定TFEC配置时，本地数据修复前后的各项指标变化另见图\ref{fig:dhw-repair-tradeoff}。
+
+社区峰值和正向购电账单分别按
+\begin{equation}
+    \label{eq:rule-result-metrics}
+    P^{\max}_{c,h}=\max_{t\in\mathcal{T}}\sum_{i=1}^{N}P^{\mathrm{net}}_{i,t,c,h},
+    \qquad
+    B_{c,h}=\sum_{i=1}^{N}\sum_{t\in\mathcal{T}}\max(c_{i,t,c,h},0)
+\end{equation}
+计算，其中$c$表示削峰规则，$h$表示储罐修复状态，$P^{\mathrm{net}}$以kW计，$c_{i,t}$为本步正向购电费用。碳排放按环境记录的逐步正向购电排放量汇总，单位为kg。对任一指标$X$，规则差异和修复影响分别按
+\begin{equation}
+    \label{eq:rule-relative-changes}
+    \Delta_X^{\mathrm{rule}}
+    =100\left(\frac{X_{\mathrm{TFEC},h}}{X_{\mathrm{single},h}}-1\right)\%,
+    \qquad
+    \Delta_X^{\mathrm{repair}}
+    =100\left(\frac{X_{c,\mathrm{on}}}{X_{c,\mathrm{off}}}-1\right)\%
+\end{equation}
+计算。
 
 \begin{table}[!htbp]
 \centering
@@ -63,6 +104,8 @@ MAPPO学习率敏感性对照 & 120轮；3档学习率、每档3个种子 & 各�
 
 \subsection{端到端MARL对照与尖峰计价奖励评估}
 去掉先验规则层后，端到端MARL由各楼策略网络读取状态并输出设备指令。表\ref{tab:ctde-ablation}列出随机种子3下SAC、IPPO与MAPPO共5组配置的评估结果。训练120轮时，MAPPO的最高用电功率和相对电费比均低于同轮数的IPPO与SAC。延长至320轮后，IPPO的最高用电功率在表中最低，MAPPO则取得最低的冷热不适比例。在这批端到端学习配置中，即使峰值最低的一组，与利用短期用电预测协调电池调度的TFEC组合配置相比，其最高用电功率仍高约$5.67\text{ kW}$。
+
+本节采用式\eqref{eq:kpi-norm}定义的相对基准比值$K$。尖峰计价配对实验对每个随机种子$s$计算$k=60$与$k=0$下的差值$d_s=K_{s,60}-K_{s,0}$，再对6个独立种子的$d_s$进行统计检验。
 
 \begin{table}[!htbp]
 \centering
@@ -206,7 +249,17 @@ AAC-MADRL & 当前观测、本地历史与分时段电价预测 & 先推进时�
 \end{table}
 
 \subsection{逐楼费用、不适比例与综合评分分析}
-表\ref{tab:ol1-absolute-results}列出了各任务的逐楼正向购电账单及有人居住时段内的冷热不适比例（3栋建筑分别包含2176、1584和1827个有人居住时间步状态点）。结果显示，3个受控任务的逐楼总不适比例均控制在$0.274\%$至$8.460\%$之间，全部满足单楼不适比例低于$10\%$的室温舒适度达标要求。在购电费用方面，在相同的物理执行步序下，CHESCA与District-MARL任务的3栋楼合计电费分别为$208.820\text{ USD}$和$213.220\text{ USD}$，低于NoControl基准的$244.587\text{ USD}$。采用不同动作步序的AAC-MADRL，其3栋楼合计电费为$205.029\text{ USD}$。
+逐楼电费按评估周期内的正向购电支出求和，冷热不适比例按有人居住时段内越界的状态点数除以该楼有人居住状态点总数计算。对第$i$栋建筑，记有人居住状态点数为$N_i^{\mathrm{occ}}$、冷热越界点数为$N_i^{\mathrm{disc}}$，则
+\begin{equation}
+    \label{eq:online-per-building-metrics}
+    B_i=\sum_{t\in\mathcal{T}}\max(c_{i,t},0),
+    \qquad
+    D_i=\frac{N_i^{\mathrm{disc}}}{N_i^{\mathrm{occ}}},
+    \qquad d_i=100D_i\%
+\end{equation}
+其中$B_i$以USD计，$D_i$为比例值，表中按$d_i$以百分比报告。社区综合评分沿用第\ref{sec:nocontrol-score}节给出的单楼评分和社区等权平均式，结束时的SOC为设备剩余储能量与额定容量之比。
+
+表\ref{tab:ol1-absolute-results}列出了各任务的逐楼正向购电账单及有人居住时段内的冷热不适比例。结果显示，3个受控任务的逐楼总不适比例均控制在$0.274\%$至$8.460\%$之间，全部满足单楼不适比例低于$10\%$的室温舒适度达标要求。购电费用方面，在执行步序完全相同的条件下，CHESCA与District-MARL任务的3栋楼合计电费分别为$208.820\text{ USD}$和$213.220\text{ USD}$，低于NoControl基准的$244.587\text{ USD}$。采用不同动作步序的AAC-MADRL，其3栋楼合计电费为$205.029\text{ USD}$。
 
 通过SHA-256校验确认第2回合权重后，按原步序重新评估，AAC-MADRL的2207次状态转移日志、逐楼轨迹和指标表均与历史文件一致。为单独检验计费时点的影响，保持每栋楼各步实际购电量不变，仅将原结算电价替换为前一时间步的电价，按未舍入值汇总的账单由$205.030\text{ USD}$升至$208.771\text{ USD}$，增加约$3.741\text{ USD}$。上文中的$205.029\text{ USD}$为逐楼账单保留3位小数后相加的结果。该数值仅反映固定购电序列下的电价时点敏感性，实际切换动作步序还会联动改变设备状态与后续购电量。
 

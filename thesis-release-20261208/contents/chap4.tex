@@ -1,0 +1,221 @@
+\chapter{平台关键模块设计与实现}\label{chap:4}
+
+\section{前端页面架构与交互设计}
+Vue前端通过HTTP客户端调用Spring Boot接口，分别完成参数配置、指标展示和图表绘制。研究人员可以在前端查看社区指标、逐楼数据、动作轨迹和参数快照。
+
+\subsection{社区浏览与任务配置}
+系统首页同时读取仿真评估记录和社区日常运行数据。存在已完成评估记录时，首页显示评估视图，否则显示日常运行视图。两种视图顶部均以社区能源流向分配图呈现屋顶光伏、电网购售电、电池充放电和各楼用电之间的能量流动，下方分组列出天气、电价、碳排放强度、室内温湿度、设定温度、居住人数、设备运行模式及控制动作。页面底部可选择日期范围和建筑。在任务配置页，用户选择训练和评估脚本并填写参数。提交后，后端解析数据集路径并将表单字段转换为脚本参数，创建任务时先保存待执行记录，点击执行后再启动Python进程。
+
+选择社区后，后端从该社区的接入记录中区分历史导入与实时上报。历史数据使用社区当地时间，页面标明历史数据累计，避免把往年的记录当成当前设备读数。已选任务失效或社区停用时，页面给出重新选择的提示。
+
+室外环境卡片以时间戳关联室外气温、相对湿度及光照强度数据，分时段电价和碳排放强度使用同一时点的社区共享数据。室内与设备卡片使用选定建筑的室内温度、设定温度、居住人数和可用的储能状态。空调与采暖卡片读取设备模式，模式编号和温度值分栏显示。仅看室内温度偏高只能说明室温偏离设定值，还要结合模式判断当时是否允许制冷。控制动作卡片的数据来自所选评估的动作轨迹。日常运行数据中只有包含相应字段时才展示对应读数，评估未保存的字段则保留空缺。
+
+能源流向图用来直观展示所选时段内光伏、电网、电池和建筑之间的电量去向。后台按每个时间步统计屋顶光伏发电、电网购售电和电池充放电量，区分哪些电直接供给建筑使用、哪些电充入电池或送回电网，再把选定时段内各条支路的电量分别累加后画在图上。即使白天光伏外送、夜间电网购电使全天净购电量接近零，图上仍会分别标出购电量和售电量，方便核对真实能量流动。
+
+\subsection{指标比较与动作回放}
+结果展示从粗到细分成社区、单楼和逐时段3个层级。最上层的社区视图以同场景的独立无控制基准为参照，给出相对峰值比、相对电费比和相对碳排放比。切换到单楼视图后，可查看每栋楼各自的电费、碳排放和冷热不适比例。进一步进入逐时段视图，页面绘制净用电功率、储能状态以及3个设备通道的动作曲线，同时列出训练期的平均电费、储能电量和不适比例，便于核对检查点的筛选依据。
+
+在决策回放页，系统按建筑编号和时间步调取控制轨迹。对于CHESCA，轨迹里记下了预测信息、单楼温控动作和树搜索给出的电池指令。强化学习任务则会把策略请求的动作和设备实际执行的动作一起保存下来。这里动作曲线表示请求的出力比例，功率曲线才是受设备容量和功率边界限制后的实际交换量，页面同时按时间步把观测、动作、设备状态和即时奖励对齐展示。
+
+决策日志以时间步为分页单位，避免把同一时间步下多栋建筑的决策截断到两页中。分页查询接口先按任务编号定位结果，再按起始步号和读取步数取出连续一段记录。查看某栋楼尖峰时刻前后的运行数据时，切换楼栋会沿用同一任务和时间轴。页面将本楼净用电、电池剩余电量比例及3通道动作对齐展示，方便对比同一时刻各楼对社区峰值的贡献。
+
+\section{实验数据集管理与多控制器统一接入实现}
+平台支持两种数据接入方式。如果只是复现标准基准实验，可以直接登记CityLearn官方的环境配置文件，以及配套的楼宇用电与天气CSV表格。如果是新增的自定义社区场景，后台会把用户在网页导入或上报的运行数据和设备参数，打包转换成符合CityLearn规范的可运行数据集。在2023年挑战赛的本地和在线数据集上，平台分别用来对比削峰规则和检验储罐修复效果，其中强化学习训练用本地数据，完整季度的历史任务复核则用在线数据。
+
+\subsection{社区数据导入与数据集发布}
+在社区数据管理模块中，系统以社区为单位保存所有楼宇共用的室外气温、相对湿度、光照强度以及分时段电价等社区共享数据，并以单栋建筑为单位保存各栋楼自身的刚需用电功率、室内制冷与供暖需求，以及储能电池与空调的额定参数。批量导入数据时，后端解析器按预设字段映射表与声明的物理单位逐行读取校验，并将原始上传文件与导入批次记录保存。如图\ref{fig:current-community-data}所示，社区数据页面左侧导航栏按顺序列出各栋建筑，点击社区首项可查看共享天气与分时段电价序列，点击具体楼栋可查看本楼用电序列与设备参数卡片。页面中部由字段运行数据表格、时序变化曲线图以及接入批次记录三部分组成，右上角是发布数据集按钮。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{images/platform_20261114/community_data.png}
+\bicaption{当前社区数据页的共享记录、建筑列表与分页视图}{Shared measurements, building list, and pagination in the current community data page}
+\label{fig:current-community-data}
+\end{figure}
+
+同一字段可由不同设备上报，接入表单因此分别记录源列名、目标字段和声明单位。建筑接入服务先核对所属时区和采样周期，再把每行时间戳转换为统一时刻，要求换算后的时刻落在采样周期的整倍数上。每条记录须带时间戳和至少一个有效字段，用户可以先导入刚需用电功率，稍后在相同时刻补入室温。检测到无效数值时，后端在字段错误前附上该条记录在批次内的行号，上传者可据此返回原始表格核查。
+
+能量类字段统一保存采样区间内的电量。若源设备以千瓦上报区间平均功率，服务将其乘以采样秒数再除以3600换算为电量。温度、相对湿度及分类字段分别按各自的单位和取值范围检查，设备模式还需满足整数条件。由于仅凭数值难以区分原始计量单位，系统依据用户声明的单位完成换算，并将源文件、字段映射与单位声明随批次一并保存。
+
+每次上传有独立的批次编号。服务对原文件和批次内容计算摘要，按建筑编号、统一时间戳和字段值逐行去重。批内同一时刻出现两条内容相同的记录时只保留一条，与库内记录重合时缺失字段可由新批次补齐。只要同一字段出现两个不同的数值，服务便指出冲突时间和字段并保留原记录。全部行检查完毕后才执行写入，操作者可按回执中的新增、补全和重复数量确认提交结果。
+
+选定建筑群与时间范围并点击发布数据集后，后端按时间步对齐社区共享数据与各楼序列，换算功率和电量单位后导出各楼标准CSV。各楼登记的电池、空调及生活热水储罐参数写入环境配置文件。未安装某类设备时，发布程序自动关闭对应动作通道与观测维度。文件生成后，后台调用试运行脚本校验状态空间和动作空间维度。校验通过后，再将环境配置文件、楼宇CSV与室温预测模型权重一起打包保存。
+
+公共时间范围的两端由参与建筑共同决定。发布服务先检查所选建筑属于同一社区，并排除重复建筑编号。各楼能提供完整字段的最晚起点作为社区起点，最早停止提供完整记录的建筑决定结束边界，末尾还需保留24个时间步供预测字段生成使用。用户指定更短区间时需给出起止边界，并至少覆盖2个完整时间步。
+
+确定各楼的公共时间范围后，服务继续逐个采样点检查区间内部，核对记录条数和期望时刻是否一致。社区与本楼在一个时点提供同一字段时，值有冲突即停止合并。空值表示未提供读数，零值则表示当时没有用电或发电。夜间光伏为零仍保留在序列中，必需字段缺测则报告相应时间，避免补零造成误判。转换为整小时数据时，区间电量相加，连续状态按该小时样本求平均。同一小时的分类取值若有矛盾，需要先核查源数据再发布。
+
+每栋楼实际可控制的设备以设备配置为准，而非运行数据表中出现的字段。发布程序读取设备定义，关闭各楼未启用的动作通道和观测项，使缺少相应设备的建筑不向策略提供该设备的储能状态。随后，预检脚本根据发布目录中的环境配置创建社区仿真环境，将其重置至初始状态，并按各动作空间的形状生成零动作。每次步进均检查各楼观测和奖励是否有效，直到环境返回终止或截断信号时结束预检。
+
+\subsection{室温模型生成与多控制器统一注册}
+发布数据集时，后台会逐栋训练一个基于长短期记忆网络（LSTM）的室温预测模型，输入特征和网络结构沿用官方设置，用来推算空调制冷或采暖后下一时间步的室内温度。切分样本按时间先后顺序进行，先去掉开头用于构造历史窗口的样本，剩下的前约$70\%$用于训练，中间$15\%$用来筛选权重，最后$15\%$留作测试。各特征按比例缩放的尺度（归一化参数）只用训练集计算，验证和测试阶段直接沿用。如果某一列在训练段里几乎没有变化，就把缩放分母设为1以免除零。遇到超长序列时，先划定多个时段，再在每段内等距抽样。训练期间每轮结束后检查验证集的均方误差，保留误差最小的那一轮权重，最后在测试段把误差还原成摄氏度，算出平均绝对误差和均方根误差，连同最佳轮次、样本数和随机种子一起写入发布清单。
+
+把环境里的室温模型和控制器策略分开训练，事后排查过冷或过热会更清晰。如果无控制仿真本身就一直偏冷，通常应先检查室温模型的输入和时间对齐。只有接上控制器之后才出现过冷，再重点排查制冷动作。单步误差只代表给定历史窗口下的下一步偏差，连续多步回放时前面几步的误差会往后累积，核对温度曲线时需要先找出从哪一个时间步开始持续偏离。数据集发布完成后，用户即可发起无控制基准评估，查看每栋楼的电费、碳排放和有人时段冷热不适比例，平台管理的4类数据资源及用途见表\ref{tab:datasets}。
+
+\begin{table}[!htbp]
+\centering
+\bicaption{数据资源与本研究使用范围}{Data resources and scope of use}
+\label{tab:datasets}
+\begin{tabular}{P{7em}P{10em}P{12em}}
+\toprule
+资源 & 身份与起止时间段 & 本研究用途 \\ \midrule
+2023年本地数据 & 第2阶段本地数据；720个状态 & 削峰规则与储罐修复对照；强化学习训练与比较 \\
+2023年在线数据 & 第2阶段在线数据集；2208个状态 & 削峰规则与储罐修复对照；完整季度任务复核 \\
+更大规模建筑群数据 & 需单独登记建筑、环境定义与版本 & 说明兼容与迁移评估条件 \\
+其他年度资源 & 与2023数据分开标识 & 不混入2023年定量比较 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\texttt{py\_file}表记录脚本类型及其参数模板。在多控制器统一注册方面，NoControl和CHESCA采用直接评估方式，选定评估脚本和数据集即可运行。需要训练的控制器分别登记训练和评估脚本，评估阶段还要读取训练阶段选出的权重。表\ref{tab:baselines}第3列说明了比较这5类控制器时应核对的条件。例如，复查TFEC的用电峰值时，要确认两次运行采用了相同的储罐环境修复设置。比较AAC-MADRL的电费时，则要查看候选权重经过了怎样的舒适度筛选。
+
+\begin{table}[!htbp]
+\centering
+\bicaption{控制器类别及比较职责}{Controller categories and comparison roles}
+\label{tab:baselines}
+\begin{tabular}{P{7em}P{10em}P{12em}}
+\toprule
+控制器 & 动作来源 & 比较时应明确的条件 \\ \midrule
+无控制基准/简单规则 & 固定零动作或预设分时段规则 & 区分独立运行分母与评估器内部动态重算分母 \\
+原CHESCA & 未来预测、单楼温控与电池树搜索调度 & 标明官方开源方法归属与环境版本 \\
+TFEC & 社区用电功率连续调节制冷及可选尖峰电池放电 & 区分削峰触发规则与独立的储罐环境修复 \\
+端到端MARL & 策略网络直接输出设备动作 & 单独记录观测特征、奖励函数与保护条件 \\
+AAC-MADRL适配 & 共享演员与多头注意力评论家评估 & 核对模型清单、数据时间段及舒适筛选状态 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{异步任务调度与运行结果自动保存实现}
+用户在页面执行任务后，服务端根据任务配置确定Python解释器、目标脚本和命令行参数，调用Java进程启动工具运行子进程。每次运行的日志和输出文件按任务编号存放，前端定时读取\texttt{py\_task}表中的状态。图\ref{异步调度时序图}给出了从提交到查询的先后顺序。若页面提示任务失败，可沿图\ref{日志与结果文件流程图}核对日志和文件清单，区分脚本启动失败、执行中断以及进程正常退出但评估文件缺失等情况。
+
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{images/architecture_20261104/task_sequence.png}
+\bicaption{训练与评估编排的实际执行顺序}{Execution order of training and evaluation orchestration}
+\label{异步调度时序图}
+\end{figure}
+
+脚本登记记录把训练程序和评估程序连到各自的参数模板。参数定义提供给表单的显示名称可以使用中文，传给解释器的选项名则取自对应的参数定义。参数配置支持将单项参数和参数组一起保存，后端会检查组类型、参数组编号和每个组内项目的编号，并在错误消息中写明出错项的位置。主动清空模板时写入空数组，以便数据库能区分清空操作与没有提交该字段。
+
+编排服务把各组配置展开，优先读取本次任务保存的取值。数据集参数可以由库内编号还原成场景目录名，已停用的数据集会在解析时给出提示。单个数值或布尔值转为文本后，与命令行选项名分别加入参数列表。键值对和多选列表则保留在配置记录中，通用命令行转换器会跳过这类值并记下原因。运行时可对照任务快照、实际选项与脚本的参数解析定义，检查某个开关是否传入。
+
+先训练后评估的编排以父任务编号为共同入口。创建时先确定各阶段脚本和数据集，执行时分别建立子任务的工作目录及日志。训练程序按自身筛选规则留下检查点或模型清单，评估阶段根据训练结果文件定位模型，再把评估数据集和检查点位置交给评估脚本。若选择只需直接评估的控制器，任务可以直接进入评估阶段。训练阶段发生异常时，使用同一父任务编号可以定位最后有输出的子任务，查明错误发生在模型生成、模型定位还是评估执行阶段。结果分析也据此保留训练时使用的数据集与最终评估数据集的区别。
+
+进程启动时，调度器会把报错信息合并到常规输出中，在后台异步运行期间一并写入任务日志。若使用了封装启动脚本，目标脚本的真实退出码会单独写入任务目录，即便服务端重启后依然能够读取。研究人员关闭前端日志窗口后，后台计算仍可继续运行。如果在执行过程中收到取消请求，后台会按父子任务关系找到正在运行的子任务，终止对应进程及其派生的子进程，同时把还在等待的评估阶段标记为已取消。随后，系统更新任务的运行与终止状态，将进程移出活动监控列表，并保留已有日志供后续排查。前端顶部导航栏会定时查询正在运行的任务数量以及已完成但未读的任务数量，用户可在任务列表中将提醒标记为已读。由于消息提醒直接依赖任务表的状态变化，重新打开浏览器后依然可以查到历史任务的完成情况。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{images/architecture_20261104/artifact_flow.png}
+\bicaption{任务日志、文件与可视化的数据流向}{Data flow from process logs and artifacts to visualization}
+\label{日志与结果文件流程图}
+\end{figure}
+
+网页任务的输出保存在对应目录，离线脚本结果需登记后才能进入任务表。详情页读取KPI汇总表、逐楼CSV、参数快照和动作轨迹。
+
+开展多任务横向比较时，正式评分先查找独立运行的无控制基准。评分服务逐项比对12项协议。数据集文件摘要、仿真起止范围、单个时间步秒数以及建筑标识序列确定本次评估的对象。设备配置摘要和初始状态摘要限定设备容量以及仿真起点。评估器版本、电费定义和仿真预热步数设置决定统计口径。其余三项分别记录动作约定、环境步进顺序和停电模型摘要。任一项缺失或不同，评分返回不可比较的原因。建筑数量相等时仍须核对逐楼身份。若两栋楼结果的对应关系错误，单楼电费和舒适度就会匹配到错误的基准分母。两组记录中每栋楼的有人样本数也须为相同的正整数。
+
+账单项按本楼正向购电费用相对基准的下降百分比计算，基准费用为零时返回评分不可用。舒适项取无控制基准与候选控制器两者不适惩罚的差值。不适比例换成百分点后按3、5和8个百分点设置惩罚分界点，不适比例越过较高分界点后，每增加1个百分点的扣分更高。账单项加舒适项给出单楼分数，各楼再等权平均。评分详情保留每栋楼的两项贡献，便于核查高分来自节省电费还是减少不适。排名资格另外要求每栋楼的总不适比例均严格低于$10\%$。等于门槛的记录仍可显示算出的分数和不合格原因，研究人员可以回到相应建筑分析越界时段。
+
+\section{核心后端接口与统一异常处理实现}
+
+表\ref{tab:runtime-apis}列出从登录到轨迹回放一次完整实验涉及的核心业务接口。所列接口均以\texttt{/web}为统一根路径，表内省略该根前缀，路径中的\texttt{\{id\}}表示社区编号。权限栏给出多项标识时，账号满足任意一项即可放行。社区相关控制器默认在类上统一声明菜单访问权限，导入与发布方法另行声明写权限，拦截器优先按方法声明校验。
+
+\begin{table}[!htbp]
+\centering
+\bicaption{主要业务接口与权限标识}{Endpoints and permissions for the main workflows}
+\label{tab:runtime-apis}
+\begingroup\small\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}P{2.8em}P{13.7em}P{9em}P{4.8em}@{}}
+\toprule
+模块 & 方法与相对路径（省略\texttt{/web}前缀） & 权限标识 & 用途 \\ \midrule
+登录 & POST \texttt{/auth/login} & 公开入口 & 建立会话 \\
+导入 & POST \texttt{/communities/\{id\}}\allowbreak\texttt{/ingest} & \texttt{building:write} & 导入共享运行数据 \\
+预览 & POST \texttt{/communities/\{id\}}\allowbreak\texttt{/datasets/preview} & \texttt{menu:building}\allowbreak\texttt{Management} & 检查发布范围 \\
+发布 & POST \texttt{/communities/\{id\}}\allowbreak\texttt{/datasets} & \texttt{building:write} & 提交发布任务 \\
+脚本 & GET \texttt{/basedata/}\allowbreak\texttt{getPyFileList} & \texttt{menu:codeEditor} 或 \texttt{menu:taskList} & 查询候选脚本 \\
+参数 & GET \texttt{/basedata/getAlgorithm}\allowbreak\texttt{ParamConfigList} & \texttt{menu:algorithm}\allowbreak\texttt{Param} 或 \texttt{menu:codeEditor} & 读取参数目录 \\
+创建 & POST \texttt{/basedata/}\allowbreak\texttt{createPipelineTask} & \texttt{taskList:create} & 建立父任务 \\
+执行 & POST \texttt{/basedata/}\allowbreak\texttt{executePipelineTask} & \texttt{taskList:run} & 启动编排 \\
+取消 & POST \texttt{/basedata/}\allowbreak\texttt{stopPyTask} & \texttt{codeEditor:run} 或 \texttt{taskList:run} & 终止任务 \\
+看板 & GET \texttt{/basedata/}\allowbreak\texttt{getDashboard}\allowbreak\texttt{Simulations} & \texttt{menu:recDashboard} & 列出候选记录 \\
+回放 & GET \texttt{/basedata/}\allowbreak\texttt{getDashboard}\allowbreak\texttt{TracePage} & \texttt{menu:recDashboard} & 读取轨迹片段 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+浏览器收到接口响应后，先检查响应体中的业务码。如果登录状态已过期，受保护接口会返回身份失效提示。如果账号已登录但缺少对应操作权限，权限拦截器会返回权限不足及所需权限说明，业务服务中检测到的权限错误也会被统一转换为同类提示。对于字段解析、时间区间校验和文件读取过程中发生的普通错误，服务端会记录出错位置并返回失败消息，看板接口在读取文件出错时也会直接返回失败提示。前端随后根据业务码决定弹出错误提示还是正常展示页面，若必需的结果文件缺失，页面会提示用户核查对应的任务目录。
+
+\section{前端系统功能实现与运行界面展示}
+首页能源分配图将太阳能、电网、电池和家庭作为4个节点，节点内标注该时间范围内对应的电量。以图\ref{能源分配桑基图}所示记录为例，太阳能供电为$20.11\text{ kWh}$，家庭用电为$23.85\text{ kWh}$，电网同时有$8.22\text{ kWh}$外送和$12.30\text{ kWh}$购入，电池放电与充电分别为$2.50\text{ kWh}$和$2.17\text{ kWh}$。
+
+建立任务时，用户填写名称并选择相应阶段的脚本（图\ref{新建任务弹窗}）。缺少必需的脚本时，页面阻止提交。脚本选定后，用户再核对数据集，训练任务还需确认训练轮数、评估间隔与随机种子（图\ref{fig:runtime-parameter-card}）。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{images/evidence_20261104/13_home_desktop.png}
+\bicaption{能源流向与环境信息运行界面}{Energy-flow and environmental-information interface}
+\label{能源分配桑基图}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{images/evidence_20261104/12_task_creation_desktop.png}
+\bicaption{训练与评估任务创建窗口}{Creation dialog for a training-evaluation task}
+\label{新建任务弹窗}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{images/evidence_20261104/11_parameters_desktop.png}
+\bicaption{算法参数配置运行界面}{Runtime algorithm-parameter card with historical defaults}
+\label{fig:runtime-parameter-card}
+\end{figure}
+
+比较两次运行时，先在模型优选页核对评估数据集，参照总不适比例和相对电费比选中两条记录（图\ref{fig:current-model-selection}）。两栏结果按相同顺序列出社区与单楼指标，可以从社区账单差额追到费用变化较大的楼栋（图\ref{fig:runtime-kpi-comparison}）。打开对应记录的净用电功率柱状图，再按分时段电价查找购电集中的时段，便可确定应回看哪段电池动作（图\ref{模型优选-电网详情弹窗}）。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{images/platform_20261114/model_selection.png}
+\bicaption{当前模型比较记录选择列表}{Current record-selection list for model comparison}
+\label{fig:current-model-selection}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{images/review_20261115/kpi_comparison_crop.png}
+\bicaption{2个历史任务的建筑与社区评估指标并排展示}{Building and community evaluation metrics displayed side by side for two historical tasks}
+\label{fig:runtime-kpi-comparison}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.70\textwidth]{images/pictures/模型优选-电网详情弹窗.jpg}
+\bicaption{选定结果的逐时段电网交互功率明细}{Time-step grid import and export for a selected result}
+\label{模型优选-电网详情弹窗}
+\end{figure}
+
+定位到尖峰后，将3通道动作曲线缩放到同一时间范围，逐栋读取生活热水储热、电池充放电与空调指令（图\ref{决策推演-每步动作}）。若指令与预期有差异，管理员可从脚本管理页查阅源码，核对脚本如何解析表单参数（图\ref{任务列表与脚本编辑界面}）。要确定一次历史运行实际采用了哪套配置，则需展开父任务，找到对应的训练或评估子任务，再核对当次快照与执行日志（图\ref{fig:runtime-parent-child-tasks}）。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{images/review_20261115/actions_overview_crop.png}
+\bicaption{历史任务的3通道动作总览}{Three-channel action overview of a historical task}
+\label{决策推演-每步动作}
+\end{figure}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{images/pictures/任务列表与脚本编辑界面.png}
+\bicaption{脚本管理与代码编辑运行界面}{Script management and code editor interface}
+\label{任务列表与脚本编辑界面}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{images/review_20261115/task_children_crop.png}
+\bicaption{历史父任务及训练、评估子任务的完成状态}{Historical parent task and completed training and evaluation subtasks}
+\label{fig:runtime-parent-child-tasks}
+\end{figure}
+
+\section{本章小结}
+社区数据完成时间对齐、室温模型训练和运行预检后，用户即可在网页表单中选择已发布的数据版本并提交任务。服务端将执行状态写入\texttt{py\_task}，评估结果按任务编号保存至\texttt{outkpis/\{taskId\}/}。研究人员在页面发现社区指标异常时，可据此找到同次运行的逐楼记录，核对具体时间步的功率和设备指令。
