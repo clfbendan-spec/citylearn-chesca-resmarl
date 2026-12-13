@@ -47,8 +47,8 @@ style=gb7714-2015,%utf8,
 %%%%%%%%%%%%%%%%%%%%%%%%%%%封面信息%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \Author{程立夫}
 \EnglishAuthor{Lifu Cheng}
-\Title{基于机器学习的建筑群能源仿真评估平台设计与实现}
-\EnglishTitle{Design and Implementation of a Machine Learning-Based Building-Cluster Energy Simulation Evaluation Platform}
+\Title{基于机器学习的建筑群能源管理与仿真评估平台设计与实现}
+\EnglishTitle{Design and Implementation of a Machine Learning-Based Platform for Building-Cluster Energy Management and Simulation Evaluation}
 \Date{2026年12月}
 \EnglishDate{Dec, 2026}
 \College{数理学院}
@@ -69,8 +69,8 @@ style=gb7714-2015,%utf8,
 \EnglishDirection{Artificial Intelligence}
 \Supervisor{段世红}
 \EnglishSupervisor{Shihong Duan}
-\DegreeType{工学}
-\EnglishDegreeType{Engineering}
+\DegreeType{学术型}
+\EnglishDegreeType{Science}
 \CLCNumber{TP319}
 \UDCNumber{620}
 \UniversityCode{10008}
@@ -105,8 +105,8 @@ style=gb7714-2015,%utf8,
 \RenewDocumentCommand{\ThirdPageTopInfo}{}{%
   \begingroup\zihao{5}%
   \par\noindent\begin{tabu} to \textwidth {>{\begin{CJKfilltwosides}{5em}}l<{\end{CJKfilltwosides}} p{1em} X[c] >{\begin{CJKfilltwosides}{4em}}l<{\end{CJKfilltwosides}} p{1em} X[c]}
-  中图分类号&：& \ustb@CLCNumber & 学校代码 &：& \ustb@UniversityCode \\
-  U D C &：& \ustb@UDCNumber & 密级 &：& \ustb@SecurityLevel \\
+  中图分类号& ：& \ustb@CLCNumber & 学校代码 &: & \ustb@UniversityCode \\
+  U D C &：& \ustb@UDCNumber & 密级 &: & \ustb@SecurityLevel \\
   \end{tabu}\par\endgroup
 }
 % 页眉五号宋体；页码沿用参考模板的正文字号，固定为Times New Roman小四。
@@ -164,8 +164,12 @@ style=gb7714-2015,%utf8,
 \include{contents/thanks}
 %% 作者简历及在学研究成果
 \include{contents/mresume}
-%% 关于论文使用授权的说明
+%% 声明与授权书（独立签字页，不编正文页码与页眉）
+\begingroup
+\ctexset{chapter/pagestyle=empty}
+\pagestyle{empty}
 \postDeclarations
+\endgroup
 %% 学位论文数据集
 \include{contents/dataset}
 
