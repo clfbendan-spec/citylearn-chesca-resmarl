@@ -45,22 +45,23 @@ Vue前端通过封装的HTTP接口与Spring Boot后端通信，页面组件分�
 \end{tabularx}
 \end{table}
 
-为了在平台上管理不同的控制方法，系统通过数据库算法脚本表将各类控制脚本统一登记，并在任务提交时通过配置文件传入运行参数，可直接接入前端看板开展可视化对比分析。表\ref{tab:baselines}汇总了平台接入的5类主要控制器及其在实验对比中的具体职责。
+本文将各类控制器的运行参数与调用方式登记在平台中，使规则控制与学习型控制共用任务提交和结果查询流程。为保留不同控制器的决策条件，平台分别记录观测来源、模型选择依据和动作执行步序。表\ref{tab:baselines}列出了各类控制器及其在本文实验中的作用。
 
 \begin{table}[!htbp]
 \centering
-\bicaption{控制器类别及比较职责}{Controller categories and comparison roles}
+\bicaption{控制器接入方式与实验用途}{Controller integration and experimental roles}
 \label{tab:baselines}
 \zihao{5}%
 \setlength{\tabcolsep}{0pt}%
 \begin{tabular}{P{11.1em}P{11.9em}P{13em}}
 \toprule
-控制器 & 动作来源 & 比较时应明确的条件 \\ \midrule
-无控制基准/简单规则 & 固定零动作或预设分时段规则 & 区分独立运行分母与评估器内部动态重算分母 \\
-原CHESCA & 未来预测、单楼温控与社区电池规划 & 标明官方开源方法归属与环境版本 \\
-TFEC & 社区用电功率连续调节制冷及可选尖峰电池放电 & 区分削峰触发规则与独立的储罐环境修复 \\
-端到端MARL & 策略网络直接输出设备控制动作 & 单独记录观测特征、奖励函数与保护条件 \\
-AAC-MADRL适配 & 共享演员与多头注意力评论家评估 & 核对模型清单、数据时间段及舒适筛选状态 \\
+控制器 & 本文的实现工作 & 实验用途 \\ \midrule
+NoControl与BasicRBC & 接入零动作与分时规则 & 提供无控制评分基准与简单规则对照 \\
+原CHESCA & 记录单楼动作与电池计划 & 提供原始分层控制基线 \\
+TFEC改进配置 & 按负荷突增倍率调节制冷并联动电池 & 与单阈值配置对照，量化连续调节的增量效果 \\
+SAC、IPPO与MAPPO & 统一训练任务与评估结果记录 & 比较相同轮数下的表现 \\
+District-MARL & 构造区域观测并分配社区超峰惩罚 & 检验惩罚权重对峰值的影响并核查逐楼舒适度 \\
+AAC-MADRL & 适配预训练模型加载与检查点评估 & 核对动作步序与选模条件 \\
 \bottomrule
 \end{tabular}
 \end{table}
