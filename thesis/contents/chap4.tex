@@ -20,14 +20,14 @@ Vue前端通过封装的HTTP接口与Spring Boot后端通信，页面组件分�
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{images/defense_20261213/4-1.png}
-\bicaption{社区数据页的共享记录、建筑列表与分页视图}{Shared records, building list, and pagination in the community data page}
+\bicaption{社区数据管理页面及分页展示}{Community data management page with pagination}
 \label{fig:current-community-data}
 \end{figure}
 
 点击发布数据集并选定建筑群与时间范围后，后端会将社区共享参数与各楼单独参数按时间步对齐拼接，并将功率或电量统一换算成标准单位，生成各栋建筑的标准化数据。各楼已填写的储能电池、空调以及生活热水储罐参数写入环境配置文件。若某栋建筑未安装某类设备，发布程序会在环境配置文件中关闭对应的控制动作通道与状态观测维度。文件生成完毕后，发布流程调用脚本试运行一段时间，用于检查状态观测向量与动作空间维度是否合法。检查通过后，系统将环境配置文件、各楼数据、室温预测模型权重打包为数据集。
 
 \subsection{室温建模}
-在数据集发布过程中，系统会为每栋建筑训练并导出一个室温预测神经网络权重文件。该文件属于模拟建筑室温变化的物理模型组件，基于长短期记忆网络（LSTM）回归拟合而成，用于在底层推算空调制冷或供暖开启后下一时间步的室内温度变化。其输入特征维度、回看历史步长与结构均与官方保持一致。室温模型按时间顺序划分训练集与验证集。验证阶段既需要将单步预测的下一时间步温度与历史实测值比对以完成单步预测检查，也需要观察连续多步预测运行下的温度轨迹以排查累积误差。环境设备模型与控制策略网络分开生成，就能直接判断温度偏差出在环境模型还是控制策略上。若同一组制冷需求在源数据中对应正常室温，而在无控制仿真中却持续偏冷，即可先排查室温模型输入和时间对齐问题。若无控制基准温度正常而接入控制器后才出现过冷，可沿着动作轨迹检查制冷请求是否过大。数据集版本发布完成后，用户可在社区管理页面发起初步评估。后台读取该发布版本的文件快照，运行一次无控制基准评估，算出每栋建筑在不加调节下的电费账单、碳排放量，以及有人居住时段室内过冷或过热的时间占比。评估结束后还会生成诊断摘要，标出用电尖峰时段的位置并给出储能利用建议。表\ref{tab:datasets}整理了平台管理的4类数据资源及其在本研究中的具体用途。
+在数据集发布过程中，系统会为每栋建筑训练并导出一个室温预测神经网络权重文件。该文件属于模拟建筑室温变化的物理模型组件，基于长短期记忆网络（LSTM）\cite{hochreiter1997lstm}回归拟合而成，用于在底层推算空调制冷或供暖开启后下一时间步的室内温度变化。其输入特征维度、回看历史步长与结构均与官方保持一致。室温模型按时间顺序划分训练集与验证集。验证阶段既需要将单步预测的下一时间步温度与历史实测值比对以完成单步预测检查，也需要观察连续多步预测运行下的温度轨迹以排查累积误差。环境设备模型与控制策略网络分开生成，就能直接判断温度偏差出在环境模型还是控制策略上。若同一组制冷需求在源数据中对应正常室温，而在无控制仿真中却持续偏冷，即可先排查室温模型输入和时间对齐问题。若无控制基准温度正常而接入控制器后才出现过冷，可沿着动作轨迹检查制冷请求是否过大。数据集版本发布完成后，用户可在社区管理页面发起初步评估。后台读取该发布版本的文件快照，运行一次无控制基准评估，算出每栋建筑在不加调节下的电费账单、碳排放量，以及有人居住时段室内过冷或过热的时间占比。评估结束后还会生成诊断摘要，标出用电尖峰时段的位置并给出储能利用建议。表\ref{tab:datasets}整理了平台管理的4类数据资源及其在本研究中的具体用途。
 
 \begin{table}[!htbp]
 \centering
@@ -78,7 +78,7 @@ AAC-MADRL适配 & 共享演员与多头注意力评论家评估 & 核对模型�
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{images/architecture_20261104/artifact_flow.pdf}
-\bicaption{任务日志、文件与可视化的数据流向}{Data path from process logs and artifacts to visualization}
+\bicaption{任务运行数据的存储与可视化流程}{Workflow for storing and visualizing task execution data}
 \label{日志与结果文件流程图}
 \end{figure}
 
@@ -150,7 +150,7 @@ AAC-MADRL适配 & 共享演员与多头注意力评论家评估 & 核对模型�
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{images/defense_20261213/4-12.png}
-\bicaption{历史父任务及训练、评估子任务的完成状态}{Archived parent task and completed training and evaluation subtasks}
+\bicaption{历史父任务及其训练与评估子任务的完成状态}{Completion status of past parent tasks and their training and evaluation subtasks}
 \label{fig:runtime-parent-child-tasks}
 \end{figure}
 
