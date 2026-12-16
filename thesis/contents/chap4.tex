@@ -184,9 +184,9 @@ B_i = B\frac{\bar{C}_i+\varepsilon}{\sum_{j=1}^{N}(\bar{C}_j+\varepsilon)},
 \label{eq:residual-lambda}
 \tilde{r}_{i,t}=r^{\mathrm{score}}_{i,t}-(\mathbf{\lambda}_i^{k})^{\top}\mathbf{z}_{i,t},
 \qquad
-\mathbf{\lambda}_i^{k+1}=\Pi_{[0,\lambda_{\max}]}\Big(\mathbf{\lambda}_i^{k}+5\big(\mathbf{c}_i^{k}-\mathbf{b}_i\big)\Big).
+\mathbf{\lambda}_i^{k+1}=\Pi_{[0,\lambda_{\max}]}\Big(\mathbf{\lambda}_i^{k}+5\big(\mathbf{c}_i^{k}-\mathbf{b}_i\big)\Big),
 \end{equation}
-式\eqref{eq:residual-lambda}中的$r^{\mathrm{score}}_{i,t}$已包含原有冷热风险惩罚，投影算子$\Pi$用于逐项截断乘子，乘子初值设为$(0.5,0.5,1)^{\top}$，上限为$(4,4,5)^{\top}$。均分与分楼两种预算方案共用同一峰值奖励，集中式价值网络分别估计评分与峰值两路回报，各楼策略网络再按两项优势的加权和完成更新。两种分配方式共用的训练与选模步骤见算法\ref{alg:residual-budget}。
+其中，$r^{\mathrm{score}}_{i,t}$已包含原有冷热风险惩罚，投影算子$\Pi$用于逐项截断乘子，乘子初值设为$(0.5,0.5,1)^{\top}$，上限为$(4,4,5)^{\top}$。均分与分楼两种预算方案共用同一峰值奖励，集中式价值网络分别估计评分与峰值两路回报，各楼策略网络再按两项优势的加权和完成更新。两种分配方式共用的训练与选模步骤见算法\ref{alg:residual-budget}。
 
 \begin{algorithm}[!htbp]
 \centering

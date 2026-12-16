@@ -77,11 +77,9 @@
     \else
         \@restonecolfalse
     \fi
-        \vskip17pt
-    %\centerline{\setstretch{2.41}
-    %        \Large\bfseries\heiti\contentsname
-    %    }\vskip16.5pt
+    \ctexset{chapter/beforeskip=0pt}% 目录页按 Word 模板保留段前位置（标题距页顶约 110pt）
     \chapter*{目\quad 录}\addcontentsline{toc}{chapter}{目录}%
+    \ctexset{chapter/beforeskip=-19.2pt}%
 
     \@starttoc{toc}%
     \if@restonecol\twocolumn\fi
@@ -661,7 +659,10 @@ ABSTRACT \addcontentsline{toc}{chapter}{ABSTRACT}
     chapter/name = {},
     chapter/number = \bfseries\arabic{chapter},
     chapter/format = \heiti\bfseries\centering\zihao{-3},
-    chapter/beforeskip=17pt,
+    % 按 Word 模板“u标题”：标题段落段前 17pt、段后 16.5pt、2.41 倍行距、黑体小三。
+    % Word 在手动分页后不补段前空距，标题字顶距页顶约 94.2pt（正文区上边距 3cm=85.04pt）。
+    % ctex 章标题自带约 28pt 前置偏移，故用负 beforeskip 抵消，视觉与 Word 版一致。
+    chapter/beforeskip=-19.2pt,
     chapter/afterskip=17pt,
     chapter/pagestyle=fancy,
     section/format = \heiti\bfseries\zihao{4},

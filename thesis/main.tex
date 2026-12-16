@@ -23,7 +23,7 @@ style=gb7714-2015,%utf8,
   \hyphenpenalty=10000
   \exhyphenpenalty=10000
 }
-% 英文文献沿用旧版格式（左对齐右参差）并模拟 Word“关闭 允许西文在单词中间换行”（整词换行、禁止连字符断词）；
+% 英文文献按正面示例：两端对齐（右端齐行、不拉大词间距到参差）、整词换行且禁止连字符断词；
 % 中文文献保持原论文格式：两端对齐、正常字间距（tolerance 收紧避免字间拉伸）。
 % biblatex 将每条包在 group 内且 \par 在 group 后触发，普通设置不生效，用 \globaldefs=1 逐条切换。
 \AtEveryBibitem{%
@@ -31,7 +31,10 @@ style=gb7714-2015,%utf8,
     {\globaldefs=1 \rightskip=0pt \leftskip=0pt \parindent=0pt
       \parfillskip=0pt plus 1fil\relax
       \tolerance=50 \hyphenpenalty=100\exhyphenpenalty=100 \globaldefs=0}
-    {\globaldefs=1 \raggedright \hyphenpenalty=10000\exhyphenpenalty=10000 \globaldefs=0}%
+    {\globaldefs=1 \rightskip=0pt \leftskip=0pt \parindent=0pt
+      \parfillskip=0pt plus 1fil\relax
+      \tolerance=9999 \emergencystretch=2em
+      \hyphenpenalty=10000\exhyphenpenalty=10000 \globaldefs=0}%
 }
 % 文中直接提及作者时，文献编号按正文同字号平排并紧接在“等人/姓名”之后。
 \DeclareCiteCommand{\flatcite}
@@ -52,6 +55,10 @@ style=gb7714-2015,%utf8,
 \captionsetup[algorithm][bi-second]{name=Algorithm,labelformat=algensep}
 % SimHei has no separate bold face; keep the template's black typeface explicitly.
 \setCJKfamilyfont{zhhei}[BoldFont=SimHei]{SimHei}
+% 学校 Word 模板中封面/题名页的标题为“宋体加粗”（Word 对宋体做合成粗体）；
+% ctex 默认把宋体粗体映射为 SimHei，这里为标题单独定义合成粗体宋体，保持 PDF 字体为 SimSun。
+\setCJKfamilyfont{zhsongfake}[AutoFakeBold=2.5]{SimSun}
+\providecommand{\songtibf}{\CJKfamily{zhsongfake}\bfseries}
 \AddToHook{env/EnglishAbstract/begin}{\phantomsection}
 \setlength{\headheight}{13pt}
 % —— 排版微调：为个别中英混排行提供额外可伸缩量，消除行末溢出（不改变字号与行距）——
@@ -129,8 +136,8 @@ style=gb7714-2015,%utf8,
 \newlength{\thesisTitleLabelWidth}
 \RenewDocumentCommand{\ThirdPageTitleInfo}{}{%
   \begin{raggedright}\zihao{4}
-  \settowidth{\thesisTitleLabelWidth}{{\bfseries 论文题目：}}%
-  \noindent\makebox[\linewidth][l]{{\bfseries 论文题目：}%
+  \settowidth{\thesisTitleLabelWidth}{{\songtibf 论文题目：}}%
+  \noindent\makebox[\linewidth][l]{{\songtibf 论文题目：}%
   \wideunderline[\dimexpr\linewidth-\thesisTitleLabelWidth-2pt\relax]{\parbox[t]{\dimexpr\linewidth-\thesisTitleLabelWidth-2pt\relax}{\centering\zihao{4}\ustb@Title}}}%
   \end{raggedright}
 }
@@ -138,17 +145,17 @@ style=gb7714-2015,%utf8,
 \RenewDocumentCommand{\ThirdPageTopInfo}{}{%
   \begingroup\zihao{5}%
   \par\noindent\begin{tabu} to \textwidth {>{\begin{CJKfilltwosides}{5em}}l<{\end{CJKfilltwosides}} p{1em} X[c] >{\begin{CJKfilltwosides}{4em}}l<{\end{CJKfilltwosides}} p{1em} X[c]}
-  中图分类号& ：& \ustb@CLCNumber & 学校代码 &: & \ustb@UniversityCode \\
-  U D C &：& \ustb@UDCNumber & 密级 &: & \ustb@SecurityLevel \\
+  中图分类号& ：& \ustb@CLCNumber & 学校代码 &：& \ustb@UniversityCode \\
+  U D C &：& \ustb@UDCNumber & 密级 &：& \ustb@SecurityLevel \\
   \end{tabu}\par\endgroup
 }
 \RenewDocumentCommand{\ThirdPageAuthorInfo}{}{%
-\centerline{\zihao{4}{\bfseries 研究生：}\wideunderline[12em]{\ustb@Author}}
+\centerline{\zihao{4}{\songtibf 研究生：}\wideunderline[12em]{\songtibf\ustb@Author}}
 }
 % 封面题目按语义断行，避免把“仿真”拆到两行。
 \RenewDocumentCommand{\TitleBanner}{}{%
   \begin{center}
-    {\zihao{-3}论文题目：}\zihao{-2}\bfseries
+    {\zihao{-3}论文题目：}\zihao{-2}\songtibf
     基于机器学习的建筑群能源管理与\\[0.2em]
     仿真评估平台设计与实现
   \end{center}
@@ -156,9 +163,9 @@ style=gb7714-2015,%utf8,
 % 公开论文的加密论文编号填“无”，不保留空下划线。
 \RenewDocumentCommand{\TitlePageTopHeader}{}{%
   \vskip-3em
-  \hfill \begin{CJKfilltwosides}{6em} 密级 \end{CJKfilltwosides}：\wideunderline[6em]{\ustb@SecurityLevel}
+  \hfill {\songtibf\begin{CJKfilltwosides}{6em}密级\end{CJKfilltwosides}：}\wideunderline[6em]{\songtibf\ustb@SecurityLevel}
   \par\vskip0.4em
-  \hfill \begin{CJKfilltwosides}{6em}加密论文编号 \end{CJKfilltwosides} ：\wideunderline[6em]{无}
+  \hfill {\songtibf\begin{CJKfilltwosides}{6em}加密论文编号\end{CJKfilltwosides} ：}\wideunderline[6em]{\songtibf 无}
 }
 % 英文题名页地址行改用半角逗号，与英文排版一致；其余版式沿用学校模板。
 \RenewDocumentCommand{\SecondPage}{}{%
@@ -166,7 +173,7 @@ style=gb7714-2015,%utf8,
 \pagestyle{brief}
 \phantom{}\vskip6pt
 \noindent \begin{center}
-    \zihao{-2}\bfseries\ustb@Title
+    \zihao{-2}\songtibf\ustb@Title
 \end{center}
 \vfill
 \noindent\begin{center}
@@ -201,6 +208,50 @@ University of Science and Technology Beijing
 \vfill
 \cleardoublepage
 }
+% 第3页“北京科技大学硕士学位论文”横幅与各加粗标签同样为宋体合成粗体（模板要求宋体加粗）。
+\RenewDocumentCommand{\ThirdPageGroupInfo}{}{%
+    \begin{center}\zihao{4}\linespread{2}
+    \songtibf
+\noindent \begin{CJKfilltwosides}{8em}指导教师：\end{CJKfilltwosides}\ 
+\wideunderline[4em]{段世红}\hfill
+单位：\wideunderline[6em]{北京科技大学}\hfill
+职称：\wideunderline[3em]{副教授}
+
+\noindent \begin{CJKfilltwosides}{8em}指导小组成员：\end{CJKfilltwosides}\ 
+\wideunderline[4em]{}\hfill
+单位：\wideunderline[6em]{}\hfill
+职称：\wideunderline[3em]{}
+
+\noindent \begin{CJKfilltwosides}{8em} \phantom{XX} \end{CJKfilltwosides}\ 
+\wideunderline[4em]{}\hfill
+单位：\wideunderline[6em]{}\hfill
+职称：\wideunderline[3em]{}
+\end{center}
+}
+\RenewDocumentCommand{\ThirdPage}{}{
+\pagestyle{empty}
+\ThirdPageTopInfo
+
+\vfill
+
+\centerline{\linespread{1}\zihao{-2}\songtibf 北京科技大学硕士学位论文}
+
+\vfill \ThirdPageTitleInfo
+
+\vfill \ThirdPageAuthorInfo
+
+\vfill\vfill \ThirdPageGroupInfo
+
+\vfill\begin{raggedright}
+    \linespread{2} \noindent \zihao{4}
+{\songtibf 论文提交日期：} \ustb@Date
+
+\noindent\vskip1em {\songtibf 学位授予单位：北\ 京\ 科\ 技\ 大\ 学}
+\end{raggedright}
+
+\vfill
+\cleardoublepage
+}
 % 页眉五号宋体；页码按学校书写指南设为Times New Roman小五。
 \fancypagestyle{fancy}{%
   \fancyhf{}
@@ -216,6 +267,8 @@ University of Science and Technology Beijing
 
 % 保留模板双面页边距和交替页眉，但所有部分连续排版，不补奇偶空白页。
 \AtBeginDocument{\let\cleardoublepage\clearpage\normalfont\zihao{-4}\raggedbottom}
+\newlength{\thesisbodyparindent}
+\AtBeginDocument{\setlength{\thesisbodyparindent}{\parindent}}
 
 \begin{document}
 
@@ -254,8 +307,11 @@ University of Science and Technology Beijing
 \renewcommand{\CJKglue}{\hskip 1pt plus 0.3pt minus 0.6pt}%
 \printbibliography[heading=none]
 \endgroup
-% 恢复正文默认断行参数（\AtEveryBibitem 中为全局设置）
-\tolerance=200 \hyphenpenalty=50 \exhyphenpenalty=50
+% 恢复正文默认段落与断行参数（\AtEveryBibitem 中 globaldefs=1 下的设置会全局外泄：
+% 最后一条英文文献的两端对齐参数会把 \parindent 置 0，致谢等后续页必须还原）
+\setlength{\parindent}{\thesisbodyparindent}%
+\rightskip=0pt \leftskip=0pt \parfillskip=0pt plus 1fil\relax
+\tolerance=200 \hyphenpenalty=50 \exhyphenpenalty=50 \emergencystretch=0pt
 
 
 %% 致谢
