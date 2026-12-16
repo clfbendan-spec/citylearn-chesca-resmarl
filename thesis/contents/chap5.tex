@@ -1,7 +1,7 @@
 \chapter{平台验证与控制算法评估}\label{chap:5}
 
 \section{平台运行流程}
-平台验证主要检查数据集、运行配置、后台进程与评估结果文件之间能否一一对应、完整追溯。检查内容覆盖任务配置到脚本参数的映射、父子任务状态流转与运行日志。评估结果文件完整性与逐时段控制动作记录也在核对范围内，前端展示指标还需与磁盘保存的结果文件逐项比对。核查依据涵盖源码与数据库记录比对、历史任务目录核验、浏览器交互操作和只读接口查询。表\ref{tab:test-summary}汇总了本章涉及的验证项目、核查方式及验证结果。
+在开展算法对比之前，先对平台的数据集版本、运行配置、后台计算进程和结果文件做对应关系核查。核查工作沿任务执行链逐项展开，先对照源码与数据库记录检验网页表单到脚本参数的映射、父子任务状态和运行日志，再抽查历史任务目录确认结果文件完整、逐时段设备动作已写入轨迹，最后经由浏览器实际操作和只读接口查询，比对前端展示指标与磁盘文件是否一致。各项核查方式与结果汇总在表\ref{tab:test-summary}中。
 
 \begin{table}[!htbp]
 \centering
@@ -20,21 +20,21 @@
 \end{table}
 
 \section{数据集与实验设置}
-本章首先比较原CHESCA基线、达到固定阈值后一次性触发的单阈值开关式削峰与TFEC连续调节三层配置，后文简称单阈值削峰。随后在固定TFEC配置下对照生活热水储罐状态更新修复前后的运行结果。强化学习实验包括多智能体算法对比、District-MARL社区超峰惩罚权重的50种子配对分析及关键时段运行轨迹检查。
+规则控制部分先做三层对照，依次测试原CHESCA基线、越过固定阈值一次性触发的单阈值开关式削峰（后文简称单阈值削峰）以及TFEC连续调节，接着在固定TFEC参数下比较生活热水储罐状态更新修复前后的差异。强化学习部分则依次开展纯学习算法对照、District-MARL的50组随机种子超峰惩罚配对检验以及尖峰时段的储能轨迹排查。
 
-削峰触发规则对照与强化学习实验使用2023年挑战赛第2阶段本地数据集，包含3栋住宅建筑、720个时间步状态点和719次状态转移。在线数据集历史任务包含2208个时间步状态点和2207次状态转移。本地数据集同时用于策略训练与同一时间范围内的控制性能检验，以展现各算法在典型夏季高温月度用电变化曲线下的削峰潜力与多目标权衡特征，不作为独立未见场景上的泛化验证。
+实验采用CityLearn 2023年挑战赛第2阶段的两套数据。本地数据集涵盖3栋住宅建筑，共720个时间步状态点和719次状态转移，用于削峰触发规则对照与强化学习训练。在线数据集共2208个时间步状态点和2207次状态转移，用于完整季度历史任务复核。除第\ref{sec:residual-budget}节的分月跨建筑实验外，其余本地强化学习任务均在同一时间段内完成训练与检验，重点观察各策略在夏季高温月度用电下的削峰能力与多目标权衡，跨场景泛化表现留待后续测试。
 
-本地District-MARL训练与评估配置读取数据集提供的理想室内制冷需求作为参考输入。第\ref{sec:ol1-current-cases}节复核的在线历史版本还包含下一时间步理想制冷需求。SAC、IPPO与MAPPO基础对照采用各自的局部观测，TFEC则利用短期用电预测开展规划。因而，50组$k=0$与$k=60$配对实验内部的观测权限一致，可用于识别该权重的影响。不同控制器之间的结果则需结合预测来源、信息权限与动作步序解释，不视为相同信息条件下的算法排名。
+各控制器的输入信息范围在实验前已分别登记。本地District-MARL读取数据集自带的理想室内制冷需求作为参考，第\ref{sec:ol1-current-cases}节复核的在线历史任务还读入了下一时间步的理想制冷需求。作为对照的SAC、IPPO和MAPPO仅使用本楼局部观测，TFEC则依靠短期用电预测做规划。在50组$k=0$与$k=60$配对实验内部，两组观测权限完全相同，能够直接隔离超峰惩罚权重的影响。跨控制器横向观察时，则须结合各自的预测来源、观测权限与动作执行步序分别分析。
 
-在强化学习基础对比实验中，软演员-评论家（SAC）、独立近端策略优化（IPPO）和多智能体近端策略优化（MAPPO）均使用随机种子3训练120轮。同时对仅使用当前策略最新采集轨迹样本进行训练的同策略算法（IPPO与MAPPO），各开展320轮长轮次训练对照。各算法的折扣因子设为$\gamma=0.99$，学习率设为$5\times10^{-4}$，PPO类算法的多步回报加权系数设为$\lambda=0.95$、裁剪界限设为$\epsilon=0.2$。每个智能体对应控制一栋建筑，评估阶段关闭动作随机探索扰动以输出确定性动作。实验同时报告CityLearn官方相对基准比值和内部结算的物理绝对量。表\ref{tab:hyperparams}列出了各实验批次的时间范围、重复设置与报告统计量。
+在纯学习基础对照中，软演员-评论家（SAC）、独立近端策略优化（IPPO）和多智能体近端策略优化（MAPPO）均固定随机种子3训练120轮。由于IPPO和MAPPO属于同策略算法，每次更新仅依赖当前策略最新采集的轨迹样本，二者另各补充一组320轮长轮次训练对照。训练时各算法的折扣因子设为$\gamma=0.99$、学习率设为$5\times10^{-4}$，PPO类算法的多步回报加权系数$\lambda$与裁剪界限$\epsilon$分别取$0.95$和$0.2$。每栋建筑由独立智能体控制，评估阶段关闭动作随机探索扰动以输出确定性动作。实验结果同时报告CityLearn官方相对基准比值与按统一物理公式结算的绝对量，各批次的时间范围、重复次数与统计口径见表\ref{tab:hyperparams}。
 
 \begin{table}[!htbp]
 \centering
 \bicaption{本章主要实验批次及统计单位}{Experimental batches and statistical units}
 \label{tab:hyperparams}
-\zihao{-5}%
+\zihao{5}%
 \setlength{\tabcolsep}{1pt}%
-\begin{tabularx}{\textwidth}{P{14.5em}P{14.13em}>{\centering\arraybackslash}X}
+\begin{tabularx}{\textwidth}{P{12.5em}P{10.7em}>{\centering\arraybackslash}X}
 \toprule
 批次 & 训练轮数与重复设置 & 报告统计量 \\ \midrule
 TFEC连续调节对照 & 本地720点、在线2208点，其余削峰参数一致 & 三层配置的峰值、爬坡、电费、碳排与不适指标 \\
@@ -42,6 +42,7 @@ TFEC连续调节对照 & 本地720点、在线2208点，其余削峰参数一致
 端到端MARL横向对比 & 120轮，种子3 & SAC/IPPO/MAPPO各1次完整评估 \\
 同策略MARL长轮次训练 & 320轮，种子3 & IPPO/MAPPO各1次完整评估 \\
 区域MARL社区超峰惩罚配对 & 100轮，50个新种子 & \makecell{第60、80、100轮\\评估均值与配对检验} \\
+残差MAPPO干预预算对照 & 120轮，3个配对种子 & \makecell{分月回放的电费、峰值、\\干预量与逐楼不适比例} \\
 在线数据集历史任务案例 & 2207次状态转移，4项历史任务 & 逐楼绝对电费、冷热不适与结束时的剩余储能比例 \\
 \bottomrule
 \end{tabularx}
@@ -51,7 +52,7 @@ TFEC连续调节对照 & 本地720点、在线2208点，其余削峰参数一致
 本节依次报告2类规则控制对照实验和本地数据集上的多智能体强化学习结果。规则控制对照分别考察TFEC连续调节及生活热水储罐状态更新修复的影响。强化学习实验则结合不同训练轮数、社区超峰惩罚权重配置及关键时段的储能状态轨迹展开分析。
 
 \subsection{TFEC调节}
-为区分整体削峰改造与连续化本身的贡献，首先在在线数据集上比较原CHESCA基线、单阈值削峰和阈值为$(5,6)$的TFEC连续调节。表\ref{tab:chesca-tfec-layers}中的峰值比、爬坡比、电费比和碳排比均为CityLearn官方相对指标，总不适比例为绝对量。原CHESCA基线对应未启用新增高峰削减与尖峰电池联动的配置，后两层配置分别考察固定阈值触发和连续调节。
+为区分整体削峰改造与连续化本身的贡献，首先在2023年在线数据集上比较原CHESCA基线、单阈值削峰和阈值为$(5,6)$的TFEC连续调节。表\ref{tab:chesca-tfec-layers}中的峰值比、爬坡比、电费比和碳排比均为CityLearn官方相对指标，总不适比例为绝对量。原CHESCA基线对应未启用新增高峰削减与尖峰电池联动的配置，后两层配置分别考察固定阈值触发和连续调节。
 
 \begin{table}[!htbp]
 \centering
@@ -71,7 +72,7 @@ TFEC连续调节 & 12.604 & 0.714 & 0.933 & 0.854 & 0.890 & 2.06 \\
 
 原CHESCA基线到TFEC连续调节的社区最高用电功率由$17.297\text{ kW}$降至$12.604\text{ kW}$，下降$27.13\%$。其中，原CHESCA基线到单阈值削峰已下降$26.79\%$，单阈值削峰到连续调节仅再下降$0.059\text{ kW}$，约为$0.47\%$。$27.13\%$因此是新增高峰削减、尖峰电池联动和连续调节的整体收益，不能全部归因于开关触发改为连续触发。连续化的增量作用还表现为平均爬坡比由$0.937$降至$0.933$、峰值比由$0.717$降至$0.714$，但总不适比例由$1.93\%$升至$2.06\%$，增加$0.13$个百分点。与原CHESCA基线相比，TFEC连续调节的电费比下降$0.007$、碳排比上升$0.005$。后两层配置的这两项比值相同。
 
-进一步在其余削峰参数保持一致的条件下，比较本地与在线时间范围内单阈值削峰和TFEC连续调节的绝对指标。如表\ref{tab:tfec-gate-compare}所示，在本地时间范围内，2种配置的社区最高用电功率均为$12.705\text{ kW}$。在在线时间范围内，TFEC连续调节配置的最高用电功率为$12.604\text{ kW}$，低于单阈值削峰配置的$12.663\text{ kW}$，同时2个时间范围的累计电费和碳排放量均略有下降。
+进一步在其余削峰参数保持一致的条件下，比较本地与在线时间范围内单阈值削峰和TFEC连续调节的绝对指标。如表\ref{tab:tfec-gate-compare}所示，在本地时间范围内，2种配置的社区最高用电功率均为$12.705\text{ kW}$。在线数据集时间范围内，TFEC连续调节配置的最高用电功率为$12.604\text{ kW}$，低于单阈值削峰配置的$12.663\text{ kW}$，同时2个时间范围的累计电费和碳排放量均略有下降。
 
 \begin{table}[!htbp]
 \centering
@@ -105,17 +106,17 @@ TFEC连续调节 & 12.604 & 0.714 & 0.933 & 0.854 & 0.890 & 2.06 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{images/algorithm_evidence_20261104/dhw_repair_tradeoff.pdf}
+\includegraphics[width=0.98\textwidth]{images/algorithm_evidence_20261104/dhw_repair_tradeoff.png}
 \bicaption{固定TFEC配置下生活热水储罐环境修复的指标变化}{Metric changes after hot-water storage repair under a fixed TFEC configuration}
 \label{fig:dhw-repair-tradeoff}
 \end{figure}
 
 \subsection{MARL对照与惩罚}
-移除分层先验规则控制后，端到端多智能体强化学习由各栋建筑的策略神经网络根据当前环境状态输出设备控制动作。表\ref{tab:ctde-ablation}列出了随机种子3下SAC、IPPO和MAPPO共5组训练配置的评估结果。各组运行的社区冷热不适比例均控制在$1.68\%$至$2.86\%$之间，其中4组同策略算法（IPPO与MAPPO）的相对峰值比和相对电费比均小于$1.0$。在120轮训练配置下，采用集中式训练分散式执行架构的MAPPO取得了$18.221\text{ kW}$的社区最高用电功率与$0.8768$的相对电费比。在本次种子3运行中，这两项数值分别低于同训练轮数下的IPPO（$18.589\text{ kW}$、相对电费比$0.9284$）和SAC（$20.886\text{ kW}$、相对电费比$0.9639$）。受单一种子实验条件限制，该组对照主要用于验证平台对三类算法统一接入、长短轮次训练与多目标变化趋势的跟踪能力。训练轮数延长至320轮后，IPPO的社区最高用电功率进一步降至$17.786\text{ kW}$，MAPPO的冷热不适比例降至$1.68\%$。这说明不同评价指标下的最优中间模型检查点分布在不同训练阶段。TFEC组合配置能够结合未来24个时间步用电预测开展全局规划，峰值为$12.119\text{ kW}$；仅依赖单步状态输入的端到端策略在绝对峰值上高出约$5.67\text{ kW}$，反映出短期用电预测与先验规则在极端尖峰削减中的增量价值。
+移除分层先验规则控制后，端到端多智能体强化学习由各栋建筑的策略神经网络根据当前环境状态输出设备控制动作。表\ref{tab:ctde-ablation}列出了随机种子3下SAC、IPPO和MAPPO共5组训练配置的评估结果。各组运行的社区冷热不适比例均控制在$1.68\%$至$2.86\%$之间，其中4组同策略算法（IPPO与MAPPO）的相对峰值比和相对电费比均小于$1.0$。训练120轮时，采用集中式训练、分散执行架构的MAPPO得到$18.221\text{ kW}$的社区最高用电功率和$0.8768$的相对电费比。在本次随机种子3的运行中，这两项指标均低于同轮数下的IPPO（$18.589\text{ kW}$、相对电费比$0.9284$）和SAC（$20.886\text{ kW}$、相对电费比$0.9639$）。该组单种子对照用来检验平台对三类算法的统一接入、不同训练轮数配置以及多目标变化趋势的跟踪能力。训练轮数延长至320轮后，IPPO的社区最高用电功率进一步降至$17.786\text{ kW}$，MAPPO的冷热不适比例降至$1.68\%$。这说明不同评价指标下的最优中间模型检查点分布在不同训练阶段。TFEC组合配置结合未来24个时间步的用电预测开展规划，社区峰值为$12.119\text{ kW}$。与之相比，仅依靠单步状态输入的端到端策略在绝对峰值上高出约$5.67\text{ kW}$，体现出短期用电预测与先验规则在削减极端尖峰时的实际作用。
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
 \bicaption{纯学习算法对比（2023年本地数据，种子3）}{Comparison of pure learning algorithms on the 2023 data subset, seed 3}
 \label{tab:ctde-ablation}
@@ -168,7 +169,7 @@ $k=60$ & 141/450 & 50/50 & 20.0\% \\
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{images/evidence_20261209/fig_peak_reward.pdf}
+\includegraphics[width=0.98\textwidth]{images/evidence_20261209/fig_peak_reward.png}
 \bicaption{50个种子的相对峰值配对散点与差值分布（$n=50$）。（a）相对峰值指标散点，（b）配对差与95\%置信区间}{Seed-level scatter of relative peak values and paired differences ($n=50$). (a) Relative peak values; (b) paired differences with the 95\% confidence interval}
 \label{fig:district-peak-pairs}
 \end{figure}
@@ -197,6 +198,79 @@ $k=60$ & 141/450 & 50/50 & 20.0\% \\
 \end{minipage}
 \end{table}
 
+\subsection{制冷干预预算分配与跨建筑迁移}\label{sec:residual-budget}
+为检验相同总预算下按历史需求分配制冷干预预算的效果，本节采用第\ref{sec:residual-mappo}节的残差MAPPO。均分组和分楼组仅改变预算分配方式，均保留预测混合回退与冷热双向调节。两组均以3、8、11为随机种子配对训练，同一种子下初始网络权重相同。与前述50组超峰惩罚实验相比，本节的基础控制器、训练月份和模型选择方法均有变化，结果单独比较。
+
+在1至3号楼的6月数据上，先用固定惩罚权重的3次训练共360轮记录计算各楼历史平均干预量。随后按算法\ref{alg:residual-budget}训练两组策略，每次120轮，每轮719步，总预算为$0.06$。表\ref{tab:residual-budget-stats}按每栋楼360轮统计实际干预量超过预算的次数和训练时干预乘子达到上限的次数。
+
+\begin{table}[!htbp]
+\centering
+\bicaption{逐楼制冷干预预算与训练约束统计}{Cooling intervention budgets and constraint statistics by building}
+\label{tab:residual-budget-stats}
+\zihao{5}%
+\setlength{\tabcolsep}{1pt}%
+\begin{tabularx}{\textwidth}{>{\hsize=0.85\hsize\centering\arraybackslash}X>{\hsize=0.9\hsize\centering\arraybackslash}X>{\hsize=0.85\hsize\centering\arraybackslash}X>{\hsize=0.85\hsize\centering\arraybackslash}X>{\hsize=0.85\hsize\centering\arraybackslash}X>{\hsize=0.85\hsize\centering\arraybackslash}X>{\hsize=1.85\hsize\centering\arraybackslash}X}
+\toprule
+楼号 & 历史均值 & \multicolumn{2}{c}{干预预算} & \multicolumn{2}{c}{超预算轮数} & \makecell{乘子触顶\\轮数均分／分楼} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ &  & 均分 & 分楼 & 均分 & 分楼 &  \\ \midrule
+1 & 0.08783 & 0.02000 & 0.03758 & 348 & 351 & 314／308 \\
+2 & 0.04932 & 0.02000 & 0.02111 & 278 & 256 & 192／191 \\
+3 & 0.00305 & 0.02000 & 0.00131 & 12 & 223 & 0／0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+1号楼的预算增至$0.03758$，干预乘子仍有308轮达到上限。3号楼的历史干预量最小，预算降至$0.00131$后，超预算轮数由12增至223。按历史需求分配预算缓解了2号楼的超预算问题，但也使原本很少超预算的3号楼更频繁地超过训练目标。
+
+两组均用原社区7月数据选模。按上述种子顺序，均分组选中第10、10和30轮，分楼组选中第10、10和15轮。固定策略网络参数后，分别在原社区8月和由4至6号楼组成的迁移社区7月、8月回放，每次743步。迁移前仅用目标建筑各自的6月历史数据校准制冷预测模型。表\ref{tab:residual-budget-results}中各项均为三个种子的平均值，电费按三栋楼正向购电账单求和。
+
+\begin{table}[!htbp]
+\centering
+\bicaption{固定总预算下两种分配方式的控制结果}{Control performance under a fixed intervention budget}
+\label{tab:residual-budget-results}
+\zihao{5}%
+\setlength{\tabcolsep}{1pt}%
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X}
+\toprule
+评估场景 & 分配方式 & 电费/USD & 峰值/kW & 综合评分 \\ \midrule
+原社区8月 & 均分 & 73.94 & 11.768 & 180.06 \\
+原社区8月 & 分楼 & 73.75 & 12.123 & 180.13 \\
+迁移社区7月 & 均分 & 91.83 & 15.131 & 95.07 \\
+迁移社区7月 & 分楼 & 91.51 & 15.131 & 95.27 \\
+迁移社区8月 & 均分 & 110.54 & 15.200 & 90.41 \\
+迁移社区8月 & 分楼 & 109.12 & 15.200 & 91.35 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+迁移社区8月的三个种子下，分楼组电费分别减少$1.97$、$1.62$和$0.68$美元，按两组平均电费计算，降幅为$1.29\%$。7月仅有两个种子的电费下降。两个迁移月份的社区峰值均未改变。原社区8月的平均电费虽略有下降，平均峰值却升高了$0.355\text{ kW}$。两种分配方式在各场景下的指令改变率、平均干预量与逐楼不适比例见表\ref{tab:residual-budget-discomfort}。
+
+\begin{table}[!htbp]
+\centering
+\bicaption{制冷干预与逐楼有人时段不适比例}{Cooling interventions and occupied discomfort rates by building}
+\label{tab:residual-budget-discomfort}
+\zihao{5}%
+\setlength{\tabcolsep}{1pt}%
+\begin{tabularx}{\textwidth}{>{\hsize=1.24\hsize\centering\arraybackslash}X>{\hsize=0.95\hsize\centering\arraybackslash}X>{\hsize=1.12\hsize\centering\arraybackslash}X>{\hsize=0.92\hsize\centering\arraybackslash}X>{\hsize=0.923\hsize\centering\arraybackslash}X>{\hsize=0.923\hsize\centering\arraybackslash}X>{\hsize=0.924\hsize\centering\arraybackslash}X}
+\toprule
+评估场景 & 分配方式 & \makecell{指令改变率\\/\%} & \makecell{平均\\干预量} & \multicolumn{3}{c}{逐楼不适比例/\%} \\ \midrule
+原社区8月 & 均分 & 3.26 & 0.00308 & 2.46 & 1.61 & 0.95 \\
+原社区8月 & 分楼 & 4.88 & 0.00496 & 2.36 & 2.04 & 1.01 \\
+迁移社区7月 & 均分 & 20.14 & 0.02450 & 0.79 & 2.45 & 4.45 \\
+迁移社区7月 & 分楼 & 20.50 & 0.02087 & 1.26 & 2.85 & 4.17 \\
+迁移社区8月 & 均分 & 50.70 & 0.07258 & 3.16 & 2.27 & 5.02 \\
+迁移社区8月 & 分楼 & 44.22 & 0.05670 & 3.39 & 2.56 & 5.02 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\begin{minipage}{0.96\linewidth}
+\footnotesize 注：表\ref{tab:residual-budget-discomfort}末三列在原社区依次对应1至3号楼，在迁移社区依次对应4至6号楼。每次回放共2229个楼栋决策，指令改变率为$d_{i,t}>10^{-6}$的决策占比，平均干预量为全部决策的$d_{i,t}$均值。表中各项对三个种子等权平均。两组共18次回放中，各楼有人时段不适比例均低于$10\%$，最大值为$5.06\%$。
+\end{minipage}
+\end{table}
+
+迁移社区8月的指令改变率从$50.70\%$降至$44.22\%$，平均干预量按未舍入数据计算下降$21.88\%$。7月的平均干预量也有所下降，但指令改变率略有上升，即调整次数略多，平均每次调整的幅度更小。原社区8月的三个种子下，平均干预量均增加。三个种子共用气象数据，迁移社区7月与选模月份的天气相同，8月数据也曾用于方法诊断，因而这些结果反映的是所考察月份内的跨建筑表现。
+
 \subsection{尖峰时段的储能诊断}
 为分析最高用电功率差异对应的设备运行状态，本研究选取本地数据集中的第643和第669个时间步，对比社区净用电与电池放电功率（表\ref{tab:peak-moment-decomp}）。第625至第681个时间步的社区净用电曲线与电池剩余电量比例（SOC）轨迹见图\ref{fig:peak-window-soc}。在第643个时间步，District-MARL的社区净用电为$11.954\text{ kW}$，略低于TFEC组合配置的$12.119\text{ kW}$。在第669个时间步，TFEC组合配置的3栋建筑电池合计放电估计为$5.027\text{ kW}$，社区净用电为$10.893\text{ kW}$。District-MARL的电池放电估计为$0.642\text{ kW}$，社区净用电为$17.971\text{ kW}$。对应轨迹显示，TFEC组合配置决策前3栋楼电池SOC约为$60\%$、$60\%$和$68\%$，District-MARL约为$20\%$、$20\%$和$36\%$。TFEC能够结合未来24个时间步的用电预测开展规划，District-MARL则未读取这一未来用电预测，但使用了数据集理想制冷需求参考。图\ref{fig:peak-window-soc}反映第$t$步决策前电池实际保有的电量余量，表\ref{tab:peak-moment-decomp}汇总当步执行的净用电与放电估计，两者从峰前储能储备与当步放电响应两个侧面共同说明上述趋势。
 
@@ -217,7 +291,7 @@ $k=60$ & 141/450 & 50/50 & 20.0\% \\
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{images/intro_20261118/peak_window.pdf}
+\includegraphics[width=0.98\textwidth]{images/intro_20261118/peak_window.png}
 \bicaption{历史尖峰时段的社区净用电与决策前电池剩余电量比例}{Community net load and pre-action battery charge in a historical peak window}
 \label{fig:peak-window-soc}
 \end{figure}
@@ -273,9 +347,9 @@ AAC-MADRL & 一 & 75.131 & 1.976\% & 4.320\% & 6.296\% \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{./images/algorithm_evidence_20261114/nocontrol_temperature_window.pdf}
+\includegraphics[width=\textwidth]{./images/algorithm_evidence_20261114/nocontrol_temperature_window.png}
 \bicaption{无控制基准第一栋楼的局部室温与制冷需求对照}{Local temperature and cooling-demand comparison for the no-control baseline Building 1}
 \label{fig:nocontrol-temperature-window}
 \end{figure}
@@ -298,9 +372,9 @@ AAC-MADRL & 0.200 / 0.200 / 0.199 & 1.000 / 0.996 / 0.831 \\
 \end{table}
 
 \section{结果讨论}\label{sec:reproduce}
-实验验证表明，仿真评估平台将任务配置参数、进程执行记录、结果文件与前端展示指标关联起来，支持从社区汇总指标细化到逐楼结果和逐时段控制动作。三层规则对照区分了整体削峰改造、连续化调节与储罐环境修复的贡献。整体改造使在线社区峰值下降$26.79\%$，连续化进一步改善峰值与爬坡指标但伴随少量舒适代价，环境修复的削峰幅度及费用变化则单独核算。District-MARL的50种子主分析及同种子延长训练复核均显示超峰惩罚组的相对峰值指标较低，但不适比例也较高。逐楼核查进一步表明，$k=60$组的全部50个种子均至少一次出现单楼不适比例超过$10\%$。主分析未按逐楼舒适阈值筛选，延长训练结果属于训练预算敏感性复核，上述强化学习结论仅对应固定的本地数据场景。
+将本章多组对照实验放在一起核查，能更清楚地分辨社区峰值变化的真实来源。三层规则对照与环境修复实验表明，在线场景$26.79\%$的社区峰值降幅主要源于高峰削减与尖峰电池联动，连续调节在此基础上继续略降峰值与爬坡指标并带来小幅舒适代价，而生活热水储罐修复引起的峰值和电费变化则属于仿真环境本身的物理修正。在2023年本地数据集上，District-MARL的50组随机种子配对及200轮续训复核均显示，提高超峰惩罚权重能够稳定压低相对峰值比，但舒适代价随之增大。由于主分析未按舒适阈值剔除种子，展开逐楼数据后$k=60$组的全部50个种子都至少出现一次单楼不适比例超过$10\%$，因此实际选用削峰模型时必须配合单楼$10\%$舒适筛选规则。
 
-借助平台的多维诊断功能，本章实验还指出了跨算法对比与工程推广中需要注意的实际问题。关键尖峰时段的运行轨迹表明，所测试的强化学习策略未读取未来24步用电预测，在最高用电功率时刻前剩余电量较少。其理想制冷需求参考权限已在实验设置中单独披露。后续可在观测空间中引入短期用电预测或高峰前储能量参考轨迹，以改善削峰效果。在线历史任务复核显示，动作执行步序、决策可用信息范围、LSTM室温模型的连续多步预测特性以及结束时的剩余储能量，均会影响评估结果，跨控制器对比时需同步核查运行协议与逐楼明细。当控制策略从多栋住宅建筑的夏季场景向更大规模建筑群或多季节工况推广时，可基于目标场景数据重新调整控制阈值，或补充冬季供暖工况训练。核算削峰调度的综合经济效益时，还需结合当地按最高用电功率计收的需量电费与电池循环寿命折旧模型。
+借助平台的逐楼明细与轨迹回放，依照这些依据可以定位出影响跨算法对比和实际推广的几项关键因素。从第669步等尖峰轨迹看，此次测试强化学习策略因为未接入未来24步用电预测，在最高用电功率到来前电池剩余电量已偏低，可以在观测中补充短期用电预测或峰前储能量参考来进行改进，而策略读取的理想制冷需求权限已在实验设置中单独标明。4项在线历史任务的复核进一步提示，动作执行步序、观测权限、LSTM室温模型多步预测累积误差以及结束时的剩余储能量，都可能左右最终账单和不适比例的变化，横向对比不同控制器的效果时必须先核对运行协议与逐楼指标。此外，若把上述策略从3栋住宅夏季工况推广到更大规模建筑群或多季节运行，需按目标场景数据重调控制阈值或补充冬季供暖训练，并在经济核算中同时计入当地按最高用电功率计收的需量电费与电池循环寿命折旧所产生的损失。
 
 \section{本章小结}
-本章完成了平台运行流程与结果可追溯性验证，并通过三层规则对照区分了整体削峰改造、连续化调节与生活热水储罐环境修复的实验贡献。多智能体实验比较了不同算法的峰值、电费和舒适表现，50种子配对及延长训练复核验证了District-MARL超峰惩罚的峰值改善方向及其舒适代价。逐楼和逐时段诊断还表明，峰前储能余量、动作执行步序、决策可用信息范围与室温模型多步预测偏差都会影响控制结果及其比较结论。
+本章先后从参数映射、日志、文件校验和前端核对这四个环节验证了平台的实验追溯流程。对照实验方面，其中的三层规则测试拆清了整体削峰改造、连续调节与生活热水储罐修复各自的幅度，而多智能体实验则比较了纯学习算法表现，经过了50组随机种子配对及续训复核，成果确认了District-MARL超峰惩罚的削峰方向与舒适代价。在残差MAPPO的跨建筑迁移中，分楼预算在两个迁移月份均减少了平均干预量，但在原社区8月使干预量和峰值略有抬升。结合尖峰轨迹与在线任务复核可见，峰前储能余量、动作步序、观测权限及室温模型多步预测偏差均会影响到评估结论。

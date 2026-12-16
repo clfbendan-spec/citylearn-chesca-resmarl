@@ -118,6 +118,10 @@
 %%% 如果需要长的宏包的话，就添加长的宏包。
 \RequirePackage{longtable}
 \RequirePackage[justification=centering]{caption}
+% 按学校书写指南：图号/表号采用“图1-1”“表1-1”，编号与图题/表题之间留一字空，不使用冒号。
+\DeclareCaptionLabelFormat{nospace}{{\CJKsetecglue{}#1#2}}
+\DeclareCaptionLabelSeparator{onechar}{\hspace{1em}}
+\captionsetup{labelformat=nospace,labelsep=onechar}
 \DeclareCaptionLabelFormat{ContFmt}{#1~#2}
 \captionsetup[ContinuedFloat]{labelformat=ContFmt}
 
@@ -126,7 +130,10 @@
 \captionsetup[figure][bi-second]{name=Fig.} %设置图的英文编号前缀
 \captionsetup[table][bi-second]{name=Tab.}  %设置表的英文编号前缀
 \captionsetup[bi-second]{listtype+=Eng}
-\DeclareCaptionFont{cfont}{\heiti\bfseries\zihao{5}\linespread{1.5}}
+% 英文题注同样采用“Fig.1-1”“Tab.1-1”，编号后以普通空格分隔。
+\DeclareCaptionLabelSeparator{ensep}{\space}
+\captionsetup[bi-second]{labelformat=nospace,labelsep=ensep}
+\DeclareCaptionFont{cfont}{\linespread{1}\heiti\bfseries\zihao{5}}
 \captionsetup{font=cfont}
 \captionsetup[bi-second]{font=cfont}
 
@@ -360,7 +367,7 @@
     \zihao{-3}%\bfseries
     \begin{tabu} to 0.7\textwidth {>{\begin{CJKfilltwosides}{6em}}l<{\end{CJKfilltwosides}} p{1em} X[c]}
     学号&：& \ustb@StudentCode              \\\tabucline{3}
-    作者&：& \ustb@Author \\\tabucline{3}
+    研究生&：& \ustb@Author \\\tabucline{3}
     专业名称&：& \ustb@Major \\\tabucline{3}
 \end{tabu}
 }
@@ -406,7 +413,7 @@
 
 \begin{center}
 \linespread{1.5}
-研究生姓名： \ustb@Author
+研究生： \ustb@Author
 
 指导教师姓名： \ustb@Supervisor
 
@@ -654,8 +661,8 @@ ABSTRACT \addcontentsline{toc}{chapter}{ABSTRACT}
     chapter/name = {},
     chapter/number = \bfseries\arabic{chapter},
     chapter/format = \heiti\bfseries\centering\zihao{-3},
-    chapter/beforeskip=0pt,
-    chapter/afterskip=16.5pt,
+    chapter/beforeskip=17pt,
+    chapter/afterskip=17pt,
     chapter/pagestyle=fancy,
     section/format = \heiti\bfseries\zihao{4},
     %section/name = {\arabic{section}.,},
@@ -664,9 +671,13 @@ ABSTRACT \addcontentsline{toc}{chapter}{ABSTRACT}
     subsubsection/format=\heiti\bfseries\zihao{4}
 }
 \RequirePackage{titlesec}
-\titlespacing{\section}{0pt}{10pt}{10pt}
-\titlespacing{\subsection}{0pt}{10pt}{10pt}
-\titlespacing{\subsubsection}{0pt}{10pt}{10pt}
+% 按学校书写指南：二级、三级标题段前13磅、段后13磅。
+\titlespacing{\section}{0pt}{13pt}{13pt}
+\titlespacing{\subsection}{0pt}{13pt}{13pt}
+\titlespacing{\subsubsection}{0pt}{13pt}{13pt}
+% 按学校书写指南：表格内文字统一为五号（汉字宋体、英文与数字 Times New Roman）。
+\AtBeginEnvironment{tabular}{\zihao{5}}
+\AtBeginEnvironment{tabularx}{\zihao{5}}
 % Load after titlesec so heading anchors move with titles at page breaks.
 \RequirePackage[colorlinks,breaklinks,linkcolor=black]{hyperref}
 

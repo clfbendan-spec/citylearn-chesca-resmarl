@@ -15,13 +15,41 @@ style=gb7714-2015,%utf8,
 
 \hypersetup{hidelinks,colorlinks=false,citecolor=black,hypertexnames=false}
 \addbibresource{myrefs.bib}
+% 正文引用序号沿用 gb7714-2015 默认上标样式（与 main2.pdf 对齐）。
+% 模拟 Word“关闭 允许西文在单词中间换行”：整词换行，禁止词中拆分（关闭自动连字符断词）
 \input{scholar-references}
+% gb7714-2015.bbx 在 \AtBeginBibliography 中设 hyphenpenalty=100，这里追加覆盖为 10000
+\AtBeginBibliography{%
+  \hyphenpenalty=10000
+  \exhyphenpenalty=10000
+}
+% 英文文献沿用旧版格式（左对齐右参差）并模拟 Word“关闭 允许西文在单词中间换行”（整词换行、禁止连字符断词）；
+% 中文文献保持原论文格式：两端对齐、正常字间距（tolerance 收紧避免字间拉伸）。
+% biblatex 将每条包在 group 内且 \par 在 group 后触发，普通设置不生效，用 \globaldefs=1 逐条切换。
+\AtEveryBibitem{%
+  \iffieldequalstr{langid}{chinese}
+    {\globaldefs=1 \rightskip=0pt \leftskip=0pt \parindent=0pt
+      \parfillskip=0pt plus 1fil\relax
+      \tolerance=50 \hyphenpenalty=100\exhyphenpenalty=100 \globaldefs=0}
+    {\globaldefs=1 \raggedright \hyphenpenalty=10000\exhyphenpenalty=10000 \globaldefs=0}%
+}
+% 文中直接提及作者时，文献编号按正文同字号平排并紧接在“等人/姓名”之后。
+\DeclareCiteCommand{\flatcite}
+  {\unspace\mkbibleftborder\usebibmacro{cite:init}\usebibmacro{prenote}}
+  {\usebibmacro{citeindex}\usebibmacro{cite:comp}}
+  {}
+  {\usebibmacro{cite:dump}\mkbibrightborder\printfield{postnote}}
 %\usepackage[numbers,super]{gbt7714}
 %\newcommand{\upcite}[1]{\textsuperscript{\textsuperscript{\cite{#1}}}}
 %\bibliography{myrefs}
 
 
 \usepackage{tabularx}
+\usepackage{float}
+% 供algorithm环境的双语题注使用英文题注类型。
+\DeclareFloatingEnvironment[fileext=loa2]{algorithmEng}[Algorithm][List of Algorithms]
+\DeclareCaptionLabelFormat{algensep}{#1~#2}
+\captionsetup[algorithm][bi-second]{name=Algorithm,labelformat=algensep}
 % SimHei has no separate bold face; keep the template's black typeface explicitly.
 \setCJKfamilyfont{zhhei}[BoldFont=SimHei]{SimHei}
 \AddToHook{env/EnglishAbstract/begin}{\phantomsection}
@@ -39,6 +67,10 @@ style=gb7714-2015,%utf8,
 \renewcommand{\floatpagefraction}{0.7}
 \usepackage{amsmath}
 \usepackage{amssymb}
+% 按学校书写指南：表达式编号为 Times New Roman 五号，置于圆括号内并右对齐。
+\makeatletter
+\def\tagform@#1{\maketag@@@{\zihao{5}(\ignorespaces#1\unskip\@@italiccorr)}}
+\makeatother
 \usepackage[labelfont=bf,textfont=bf,font=small]{subfig}
 \newcommand{\figref}[1]{~\ref{#1}~}
 \newcommand{\tabref}[1]{~\ref{#1}~}
@@ -110,12 +142,71 @@ style=gb7714-2015,%utf8,
   U D C &：& \ustb@UDCNumber & 密级 &: & \ustb@SecurityLevel \\
   \end{tabu}\par\endgroup
 }
-% 页眉五号宋体；页码沿用参考模板的正文字号，固定为Times New Roman小四。
+\RenewDocumentCommand{\ThirdPageAuthorInfo}{}{%
+\centerline{\zihao{4}{\bfseries 研究生：}\wideunderline[12em]{\ustb@Author}}
+}
+% 封面题目按语义断行，避免把“仿真”拆到两行。
+\RenewDocumentCommand{\TitleBanner}{}{%
+  \begin{center}
+    {\zihao{-3}论文题目：}\zihao{-2}\bfseries
+    基于机器学习的建筑群能源管理与\\[0.2em]
+    仿真评估平台设计与实现
+  \end{center}
+}
+% 公开论文的加密论文编号填“无”，不保留空下划线。
+\RenewDocumentCommand{\TitlePageTopHeader}{}{%
+  \vskip-3em
+  \hfill \begin{CJKfilltwosides}{6em} 密级 \end{CJKfilltwosides}：\wideunderline[6em]{\ustb@SecurityLevel}
+  \par\vskip0.4em
+  \hfill \begin{CJKfilltwosides}{6em}加密论文编号 \end{CJKfilltwosides} ：\wideunderline[6em]{无}
+}
+% 英文题名页地址行改用半角逗号，与英文排版一致；其余版式沿用学校模板。
+\RenewDocumentCommand{\SecondPage}{}{%
+\cleardoublepage
+\pagestyle{brief}
+\phantom{}\vskip6pt
+\noindent \begin{center}
+    \zihao{-2}\bfseries\ustb@Title
+\end{center}
+\vfill
+\noindent\begin{center}
+    \linespread{1.4}
+    \zihao{-2}\bfseries\ustb@EnglishTitle
+\end{center}
+\vfill
+\begin{center}
+\linespread{1.5}
+研究生： \ustb@Author
+
+指导教师姓名： \ustb@Supervisor
+
+北京科技大学 \ustb@College
+
+\ustb@City\ \ustb@Postcode，\ustb@Country
+\end{center}
+\vfill
+\begin{center}
+Master Degree Candidate： \ustb@EnglishAuthor
+
+Supervisor： \ustb@EnglishSupervisor
+
+\ustb@EnglishCollege
+
+University of Science and Technology Beijing
+
+\ustb@EnglishAddress
+
+\ustb@EnglishCity\ \ustb@Postcode, \ustb@EnglishCountry
+\end{center}
+\vfill
+\cleardoublepage
+}
+% 页眉五号宋体；页码按学校书写指南设为Times New Roman小五。
 \fancypagestyle{fancy}{%
   \fancyhf{}
   \fancyhead[CO]{\normalfont\songti\zihao{5}北京科技大学硕士学位论文}
   \fancyhead[CE]{\normalfont\songti\zihao{5}\ustb@Title}
-  \fancyfoot[CO,CE]{\normalfont\rmfamily\zihao{-4}\thepage}
+  \fancyfoot[CO,CE]{\normalfont\rmfamily\zihao{-5}\thepage}
 }
 \fancypagestyle{brief}{%
   \fancyhf{}
@@ -158,7 +249,13 @@ style=gb7714-2015,%utf8,
 
 \chapter*{参考文献}\addcontentsline{toc}{chapter}{参考文献}
 
+\begingroup
+% 参考文献区内收紧汉字字间胶的拉伸（默认 plus 3pt），避免中文条目字距被明显拉大
+\renewcommand{\CJKglue}{\hskip 1pt plus 0.3pt minus 0.6pt}%
 \printbibliography[heading=none]
+\endgroup
+% 恢复正文默认断行参数（\AtEveryBibitem 中为全局设置）
+\tolerance=200 \hyphenpenalty=50 \exhyphenpenalty=50
 
 
 %% 致谢
