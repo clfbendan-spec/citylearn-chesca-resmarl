@@ -36,12 +36,7 @@ style=gb7714-2015,%utf8,
       \tolerance=9999 \emergencystretch=2em
       \hyphenpenalty=10000\exhyphenpenalty=10000 \globaldefs=0}%
 }
-% 文中直接提及作者时，文献编号按正文同字号平排并紧接在“等人/姓名”之后。
-\DeclareCiteCommand{\flatcite}
-  {\unspace\mkbibleftborder\usebibmacro{cite:init}\usebibmacro{prenote}}
-  {\usebibmacro{citeindex}\usebibmacro{cite:comp}}
-  {}
-  {\usebibmacro{cite:dump}\mkbibrightborder\printfield{postnote}}
+% 全文文献引用统一使用 gb7714-2015 默认上标 \cite（正文同字号平排的 \flatcite 已弃用）。
 %\usepackage[numbers,super]{gbt7714}
 %\newcommand{\upcite}[1]{\textsuperscript{\textsuperscript{\cite{#1}}}}
 %\bibliography{myrefs}

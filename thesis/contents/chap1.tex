@@ -21,39 +21,47 @@
 
 \section{国内外研究现状}
 \subsection{建筑能源控制与负荷调节}
-建筑设备控制可依据预设规则、模型预测或交互经验作出决策。固定时段规则便于实施，例如根据分时电价安排电池充放电。当负荷高峰偏离预定时段时，控制器还需根据实际负荷调整计划。模型预测控制利用天气和用电预测滚动优化设备运行计划，可将室温上下限和设备功率限制纳入求解过程，其效果受预测精度和建筑模型精度影响\cite{drgona2020mpc}。\mbox{Sha等人}\flatcite{sha2025online}将在线学习与数据驱动模型预测控制结合，用于协同优化建筑暖通空调能耗与室内温度舒适。郭斌等人\flatcite{guo2026mpc}综述了模型预测控制在提升建筑暖通空调系统能效方面的应用。
+建筑设备控制可依据预设规则、模型预测或交互经验作出决策。固定时段规则便于实施，例如根据分时电价安排电池充放电。当负荷高峰偏离预定时段时，控制器还需根据实际负荷调整计划。模型预测控制利用天气和用电预测滚动优化设备运行计划，可将室温上下限和设备功率限制纳入求解过程，其效果受预测精度和建筑模型精度影响\cite{drgona2020mpc}。\mbox{Sha等人}\cite{sha2025online}将在线学习与数据驱动模型预测控制结合，用于协同优化建筑暖通空调能耗与室内温度舒适。郭斌等人\cite{guo2026mpc}综述了模型预测控制在提升建筑暖通空调系统能效方面的应用。
 
-深度强化学习通过与环境交互获得状态、动作和奖励样本。Mnih等人\flatcite{mnih2015}利用深度神经网络从游戏画面估计动作价值，展示了从交互数据学习决策策略的方法。在建筑控制中，奖励设计需要兼顾购电费用与室温舒适度\cite{wang2021review}。当建筑配置光伏等分布式能源时，控制器还需协调可再生能源的利用与设备运行时机\cite{michailidis2025renewable}。薛聚星\flatcite{xuejuxing2023}研究了强化学习在智慧楼宇综合能源系统低碳运行中的应用。当控制对象扩展至多栋建筑时，多智能体强化学习（Multi-Agent Reinforcement Learning，MARL）为研究多个决策主体之间的协作提供了建模框架\cite{albrecht2024marl}。
+深度强化学习通过与环境交互获得状态、动作和奖励样本。Mnih等人\cite{mnih2015}利用深度神经网络从游戏画面估计动作价值，展示了从交互数据学习决策策略的方法。在建筑控制中，奖励设计需要兼顾购电费用与室温舒适度\cite{wang2021review}。当建筑配置光伏等分布式能源时，控制器还需协调可再生能源的利用与设备运行时机\cite{michailidis2025renewable}。薛聚星\cite{xuejuxing2023}研究了强化学习在智慧楼宇综合能源系统低碳运行中的应用。当控制对象扩展至多栋建筑时，多智能体强化学习（Multi-Agent Reinforcement Learning，MARL）为研究多个决策主体之间的协作提供了建模框架\cite{albrecht2024marl}。
 
-CityLearn为多建筑需求响应与城市能源管理研究提供了统一的仿真环境\cite{nweye2023merlin}。控制器可通过Gymnasium定义的交互接口读取观测、下达动作并接收奖励\cite{towers2024gymnasium}。CityLearn v3进一步讨论了可配置场景下的能源社区控制与评估\cite{fonseca2026citylearnv3}。Jahandideh\flatcite{jahandidehcitylearn}在CityLearn中比较了强化学习与基于模型的电动汽车充电站调度方法。面向建筑群调度，社区分层能源系统协调算法（Community-based Hierarchical Energy Systems Coordination Algorithm，CHESCA）将短期用电预测、单楼温控规则与社区电池调度相结合\cite{chesca2024}。
+CityLearn为多建筑需求响应与城市能源管理研究提供了统一的仿真环境\cite{nweye2023merlin}。控制器可通过Gymnasium定义的交互接口读取观测、下达动作并接收奖励\cite{towers2024gymnasium}。CityLearn v3进一步讨论了可配置场景下的能源社区控制与评估\cite{fonseca2026citylearnv3}。Jahandideh\cite{jahandidehcitylearn}在CityLearn中比较了强化学习与基于模型的电动汽车充电站调度方法。面向建筑群调度，社区分层能源系统协调算法（Community-based Hierarchical Energy Systems Coordination Algorithm，CHESCA）将短期用电预测、单楼温控规则与社区电池调度相结合\cite{chesca2024}。
+
+{\looseness=-1 如图\ref{fig:citylearn-community-env}所示，该环境将各楼光伏、热泵与储能等设备纳入社区交互，由控制器读取观测状态并输出动作。各社区经电网购售电与需求响应汇总关键绩效指标，同时支持电动汽车充电和设备异常等扩展场景\cite{fonseca2026citylearnv3}。\par}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.99\textwidth]{images/intro_20261218/citylearn_community_env.png}
+\bicaption{CityLearn多社区环境中的建筑、电网与控制器交互}{Buildings, grid, and controllers interacting in the CityLearn multi-community environment}
+\label{fig:citylearn-community-env}
+\end{figure}
 
 分层控制可以分别处理单楼设备约束与社区功率目标，但二者通过同一时刻的用电负荷相互影响。当社区刚需用电突增时，控制器需确定制冷功率的削减幅度，以及何时需要电池参与放电。若同时引入这两种调节手段，仅比较改进前后的最高功率，就难以判断将固定幅度削减改为连续调节能带来多少额外收益。
 
 \subsection{多智能体协同与室温舒适控制}
-多智能体建筑能源控制研究涉及不同的决策层次与信息共享方式\cite{michailidis2024multiagent}。比较这些方法时，建筑热动态和测试工况会影响同一设备动作产生的结果。Blum等人\flatcite{boptest2021}开发的BOPTEST框架通过高保真建筑模型和标准测试场景评估控制策略。在统一建筑模型的基础上，还需区分训练时可用的联合信息与执行时各智能体实际读取的观测。
+多智能体建筑能源控制研究涉及不同的决策层次与信息共享方式\cite{michailidis2024multiagent}。比较这些方法时，建筑热动态和测试工况会影响同一设备动作产生的结果。Blum等人\cite{boptest2021}开发的BOPTEST框架通过高保真建筑模型和标准测试场景评估控制策略。在统一建筑模型的基础上，还需区分训练时可用的联合信息与执行时各智能体实际读取的观测。
 
-制冷功率和电池充放电功率均可在设备允许的范围内连续调节。Silver等人\flatcite{silver2014dpg}给出了连续动作空间中确定性策略的梯度计算方法。深度确定性策略梯度算法（Deep Deterministic Policy Gradient，DDPG）将深度神经网络与演员-评论家结构结合，由演员输出动作，评论家估计长期回报\cite{ddpg2016}。
+制冷功率和电池充放电功率均可在设备允许的范围内连续调节。Silver等人\cite{silver2014dpg}给出了连续动作空间中确定性策略的梯度计算方法。深度确定性策略梯度算法（Deep Deterministic Policy Gradient，DDPG）将深度神经网络与演员-评论家结构结合，由演员输出动作，评论家估计长期回报\cite{ddpg2016}。
 
-建筑温控中的动作选择取决于可调设备及其相互影响。Wei等人\flatcite{wei2017hvacdrl}将深度强化学习用于暖通空调控制。考虑到自然通风也会改变室温，Chen等人\flatcite{chen2020hvac}将开窗与空调运行纳入同一控制策略。在微电网中，批量强化学习也可用于制定电池充放电策略\cite{mbuwir2017residential}。与电池调度相比，制冷调节直接影响住户的热舒适度，安全强化学习研究因而将室温约束纳入策略学习过程\cite{wang2025safebuilding}。
+建筑温控中的动作选择取决于可调设备及其相互影响。Wei等人\cite{wei2017hvacdrl}将深度强化学习用于暖通空调控制。考虑到自然通风也会改变室温，Chen等人\cite{chen2020hvac}将开窗与空调运行纳入同一控制策略。在微电网中，批量强化学习也可用于制定电池充放电策略\cite{mbuwir2017residential}。与电池调度相比，制冷调节直接影响住户的热舒适度，安全强化学习研究因而将室温约束纳入策略学习过程\cite{wang2025safebuilding}。
 
 当多栋建筑共同承担削峰任务时，单楼智能体仅凭本楼的电费变化，很难判断其动作对社区峰值的影响。集中训练与分散执行框架允许各智能体在训练时利用联合信息估计长期回报，在执行时依据各自可用的观测选择动作。多智能体深度确定性策略梯度算法为每个智能体训练一个读取联合观测和动作的评论家\cite{lowe2017}。
 
 另一类问题是如何从团队回报中估计个体贡献。反事实多智能体策略梯度算法固定其他智能体的动作，按当前智能体的策略对各个可选动作对应的联合动作价值求加权平均，再将实际动作对应的价值与该平均值相减\cite{foerster2018counterfactual}。QMIX从个体动作价值出发，通过单调混合网络得到团队动作价值\cite{rashid2018}。当其他智能体提供的信息较多时，演员-注意力-评论家算法通过注意力机制筛选与当前智能体相关的信息\cite{iqbal2019attention}。
 
-在建筑群协同控制中，Lu等人\flatcite{lu2025improved}提出改进的软演员-评论家算法（Soft Actor-Critic，SAC）框架，以集中式策略协调多栋建筑的储能与用能调度。
+在建筑群协同控制中，Lu等人\cite{lu2025improved}提出改进的软演员-评论家算法（Soft Actor-Critic，SAC）框架，以集中式策略协调多栋建筑的储能与用能调度。
 
-CityLearn国际挑战赛为比较分层调度与学习型策略提供了多建筑用能数据集和自动化评分接口\cite{citylearnchallenge2023}。Nagy等人\flatcite{nagy2025fouryears}回顾了连续4届挑战赛的任务变化及代表性方案。其中，2023年控制赛道的冠军方案CHESCA将用电预测、单楼温控与社区电池调度相结合\cite{chesca2024}。在学习型控制研究中，Costea\flatcite{costea2024}利用同一仿真环境比较了单智能体近端策略优化（Proximal Policy Optimization，PPO）和3种多智能体PPO方案。
+CityLearn国际挑战赛为比较分层调度与学习型策略提供了多建筑用能数据集和自动化评分接口\cite{citylearnchallenge2023}。Nagy等人\cite{nagy2025fouryears}回顾了连续4届挑战赛的任务变化及代表性方案。其中，2023年控制赛道的冠军方案CHESCA将用电预测、单楼温控与社区电池调度相结合\cite{chesca2024}。在学习型控制研究中，Costea\cite{costea2024}利用同一仿真环境比较了单智能体近端策略优化（Proximal Policy Optimization，PPO）和3种多智能体PPO方案。
 
 国内学者从强化学习的基本原理出发，梳理了智能体利用环境反馈改进策略的方法\cite{zou2020rlsurvey}。在多智能体系统中，一个智能体更新策略后，其他智能体执行相同动作的收益也可能发生变化\cite{marl2021}。博弈强化学习则从合作与竞争的角度解释个体目标与共同目标之间的关系\cite{wang2021magame}。
 
-在综合能源系统中，陶彩霞等人\flatcite{tao2026distributed}利用多智能体强化学习协调不同能源单元的运行。类似的协同决策方法也用于智能电网中的分布式能源管理\cite{huchengfang2023}。
+在综合能源系统中，陶彩霞等人\cite{tao2026distributed}利用多智能体强化学习协调不同能源单元的运行。类似的协同决策方法也用于智能电网中的分布式能源管理\cite{huchengfang2023}。
 
-建筑群调度还要考虑削减设备功率后室温是否仍处于舒适范围。李竹等人\flatcite{li2024eventcomfort}将事件触发机制与深度强化学习相结合，用于建筑热舒适控制。对于运行中需要满足的约束，安全强化学习研究关注如何将其纳入决策过程并检验约束的满足情况\cite{yu2025saferlpower}。以楼宇用能调控为例，凌飞等人\flatcite{lingfei2025}将其建模为带约束的马尔可夫决策过程，在SAC训练中结合比例积分微分（PID）控制与拉格朗日方法处理用户舒适度约束。
+建筑群调度还要考虑削减设备功率后室温是否仍处于舒适范围。李竹等人\cite{li2024eventcomfort}将事件触发机制与深度强化学习相结合，用于建筑热舒适控制。对于运行中需要满足的约束，安全强化学习研究关注如何将其纳入决策过程并检验约束的满足情况\cite{yu2025saferlpower}。以楼宇用能调控为例，凌飞等人\cite{lingfei2025}将其建模为带约束的马尔可夫决策过程，在SAC训练中结合比例积分微分（PID）控制与拉格朗日方法处理用户舒适度约束。
 
 社区峰值取决于各楼同一时刻的净用电功率之和。两栋建筑即使在峰值时刻削减相同的制冷功率，也可能只有其中一栋出现室温越界。为识别社区平均值掩盖的差异，本研究逐栋统计有人居住时段内的室温越界情况。
 
 \subsection{建筑能源仿真与实验评估平台}
-Wilk等人\flatcite{wilk2024multi}面向智慧社区多建筑用能协调任务，比较了不同多智能体强化学习方法在降低电费与平抑社区用电峰值上的表现。Nweye等人\flatcite{nweye2022challenges}分析了将多智能体强化学习用于实际建筑时面临的样本需求、观测限制和多目标协调问题。这些问题也影响实验结果的解释。例如，两次运行即使使用相同的控制器，只要室温预测模型或动作生效时刻发生变化，设备状态就可能沿不同的轨迹演化。
+Wilk等人\cite{wilk2024multi}面向智慧社区多建筑用能协调任务，比较了不同多智能体强化学习方法在降低电费与平抑社区用电峰值上的表现。Nweye等人\cite{nweye2022challenges}分析了将多智能体强化学习用于实际建筑时面临的样本需求、观测限制和多目标协调问题。这些问题也影响实验结果的解释。例如，两次运行即使使用相同的控制器，只要室温预测模型或动作生效时刻发生变化，设备状态就可能沿不同的轨迹演化。
 
 建筑能源研究中的软件工具分别为物理仿真、算法交互和结果分析提供支持。EnergyPlus用于模拟建筑能耗变化\cite{crawley2001energyplus}。BuildingGym在此基础上封装了供强化学习算法调用的交互接口\cite{dai2025buildinggym}。Sinergym将建筑热动态模拟、算法接口和运行日志监控集成在同一框架中\cite{campoy2025sinergym}。面向城市尺度的CityEL平台通过网页工具支持建筑能效分析\cite{song2025cityel}。
 

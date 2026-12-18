@@ -2,10 +2,9 @@
 多建筑控制实验中，社区共享的气象、分时段电价序列与各楼用电及设备参数分属不同来源，不同算法的训练和评估配置也各不相同。引入深度强化学习后，单次实验会产生训练日志、多个中间模型检查点和评估表格。仅靠人工整理这些文件，多轮调参后容易混淆数据版本与模型来源，电费升高时也很难查清是储能充放电失误所致，还是室温越界引起。针对数据版本、模型权重与逐时段动作的追溯需求，本研究设计了建筑群能源管理与仿真评估平台。以下分别说明系统需求、总体架构、功能模块与存储方案。
 
 \section{系统需求分析}
-绿色低碳建筑管理平台研究也强调了多源运行数据的集中维护\cite{li2025greentwin}。
-按一次对比实验从数据准备到结果分析的实际流程，平台业务分为四部分，各类需求对应的验收对象见表\ref{tab:req-summary}。用户登录后，系统管理控制账号认证、角色权限与任务结束后的站内提醒。准备数据时，后台按社区保存天气与分时段电价，按单楼保存刚需用电功率和设备参数，发布数据集时完成单位换算、时间步对齐、逐楼室温建模及无控制基准初步评估。提交实验时，平台读取已登记的Python脚本与参数定义，将网页表单转为命令行参数并按父子关系调度训练与评估。运行结束后，结果页面读取任务目录中的输出文件，展示能源流向分配图、逐时段购售电明细、多任务指标对比表与设备动作回放。
+按一次对比实验从数据准备到结果分析的实际流程，平台业务分为四部分，各类需求对应的验收对象见表\ref{tab:req-summary}。用户登录后，系统管理控制账号认证、角色权限与任务结束后的站内提醒。准备数据时，后台按社区保存天气与分时段电价，按单楼保存刚需用电功率和设备参数，发布数据集时完成单位换算、时间步对齐、逐楼室温建模及无控制基准初步评估。提交实验时，平台读取已登记的Python脚本与参数定义，将网页表单转为命令行参数并按父子关系调度训练与评估。运行结束后，结果页面读取任务目录中的输出文件，展示能源流向分配图、逐时段购售电明细、多任务指标对比表与设备动作回放。绿色低碳建筑管理平台研究也强调了多源运行数据的集中维护\cite{li2025greentwin}。
 
-运行机制上还有三类工程要求。强化学习训练常要交互数十万个时间步，耗时数十分钟至数小时。若前端同步等待返回，页面关闭或网络波动都会中止训练。Python计算进程须脱离前端请求在后台独立运行，由前端定时轮询状态。任务中途报错时，阶段状态码和控制台日志用来区分故障出在表单参数、Python环境启动还是结果导出环节。为保证历史实验可复核，每次提交任务时须留存参数快照、脚本路径、输出日志、评估动作文件，并记录随机种子与数据集版本号。多栋建筑的逐时段轨迹达上万行，对比表与时序曲线需支持按建筑编号、任务名称和起止时间筛选，并在表头与坐标轴标明物理单位，兼顾页面响应与核对效率。
+运行机制上还有三类工程要求。强化学习训练常要交互数十万个时间步，耗时数十分钟至数小时。若前端同步等待返回，页面关闭或网络波动都会中止训练。Python计算进程须脱离前端请求在后台独立运行，由前端定时轮询状态。任务中途报错时，阶段状态码和控制台日志用来区分故障出在表单参数、环境启动还是结果导出环节。为保证历史实验可复核，每次提交任务时须留存参数快照、脚本路径、输出日志、评估动作文件，并记录随机种子与数据集版本号。多栋建筑的逐时段轨迹达上万行，对比表与时序曲线需支持按建筑编号、任务名称和起止时间筛选，并在表头与坐标轴标明物理单位，兼顾页面响应与核对效率。
 
 \begin{table}[!htbp]
 \centering
@@ -27,9 +26,9 @@
 
 \section{总体架构与技术选择}
 平台采用B/S四层架构，包括Vue前端、Spring Boot后端、Python执行层和混合存储层。研究人员在浏览器中配置参数、查看图表，后端处理业务接口、数据库事务和子进程调度，Python环境运行CityLearn仿真与策略训练，业务记录存入MySQL。Java与MySQL在管理类系统中的实践为该组合提供了参考\cite{ouyangguixiu2022}。采用前后端与计算层解耦后，实验人员不必在个人电脑上配置Python深度学习和仿真依赖，通过浏览器即可发起训练或查看报表，计算任务集中由服务端调度，各组件调用关系见图\ref{系统架构图}。
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{images/platform_20261111/platform_architecture.png}
+\includegraphics[width=0.88\textwidth]{images/platform_20261111/platform_architecture.png}
 \bicaption{平台主要组件及调用关系}{Platform components and invocation relationships}
 \label{系统架构图}
 \end{figure}
@@ -37,11 +36,11 @@
 发起在线实验时，研究人员在网页选定脚本并填写参数。Vue前端将表单打包为JSON发往后端REST接口，Spring Boot校验权限与字段后更新任务状态，在独立目录启动Python子进程，由数据访问层读写MySQL。Python进程加载指定版本的CityLearn数据集，按时间步执行动作并更新室温与储能状态。运行结束后，脚本将KPI汇总表和逐时段动作CSV写入磁盘，Java后端按需解析并返回给Vue前端绘图。后台计算与网页请求分离后，长耗时训练不会阻塞界面响应，离线脚本生成的历史目录也可按清单登记导入。前后端之间采用按需分页与局部切片传输策略，当用户查看某栋建筑某一周的用电功率变化时仅请求指定时间段内的序列切片，避免单次请求传回整个流程的全部轨迹。
 
 各层技术选型见表\ref{tab:tech-stack}。前端用Vue组织页面与路由，以Element UI搭建表格、分页和弹窗，用ECharts绘制柱状图、用电曲线与能源流向分配图，组件与数据流设计参考了Vue应用开发实践\cite{garaguso2023vue}。服务端由Spring Boot管理REST接口、数据库事务与Python子进程，Java负责并发访问、权限与文件秩序，Python直接调用仿真和训练工具。存储侧将MySQL与本地文件夹结合，高频检索的业务记录存入数据库，体积较大的CSV、权重与逐时段轨迹按规范目录存盘，以社区ID、发布ID和任务UUID关联。Python侧以CityLearn模拟各楼空调、热水与储能运行，经Gymnasium接口交互\cite{towers2024gymnasium}，用PyTorch训练策略网络、评论家网络与室温模型\cite{paszke2019}，部分对比基线采用Ray RLlib做分布式采样\cite{liang2018rllib}。两类后缀相同的权重文件按用途分开存放。发布数据集时训练的LSTM室温预测模型用于模拟室温变化，保存在数据集版本目录中随环境加载。训练生成的演员-评论家检查点属于控制策略，存放在各自任务目录中，避免两类模型混淆。
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \bicaption{平台技术栈及职责}{Technology stack and responsibilities}
 \label{tab:tech-stack}
-\begin{tabular}{P{7em}P{10em}P{12em}}
+\begin{tabular}{P{10em}P{13em}P{13em}}
 \toprule
 组件 & 主要职责 & 采用该组件的原因 \\ \midrule
 Vue与Element UI & 参数表单和任务页面 & 复用页面组件与交互方式 \\
@@ -54,7 +53,16 @@ CityLearn与Python训练库 & 环境模拟和策略训练 & 复用已有模型�
 \end{table}
 
 \section{功能模块设计}\label{sec:core-modules}
-平台按建筑群控制实验的流程，划分出系统管理、数据与基准管理、算法与异步实验管理以及可视化与过程分析4大模块，各模块通过数据集发布版本ID与任务UUID实现数据关联。系统管理模块承担身份认证、操作权限拦截以及异步任务消息通知职责。普通研究人员可浏览社区数据、创建启动任务以及使用可视化工具，管理账号、注册新脚本以及修改系统参数定义列表等维护操作仅对管理员开放。每当后台长耗时子进程结束或异常退出，系统向任务创建者推送站内通知。
+平台按建筑群控制实验的流程，划分出系统管理、数据与基准管理、算法与异步实验管理以及可视化与过程分析4大模块，总体功能结构如图\ref{fig:func-modules}所示。各模块通过数据集发布版本ID与任务UUID实现数据关联，并在同一套角色权限控制机制下支持无需改动后端接口的Python算法脚本扩充。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{images/extend_20261218/func_modules.png}
+\bicaption{平台功能模块划分}{Functional module breakdown of the platform}
+\label{fig:func-modules}
+\end{figure}
+
+系统管理模块承担身份认证、操作权限拦截以及异步任务消息通知职责。普通研究人员可浏览社区数据、创建启动任务以及使用可视化工具，管理账号、注册新脚本以及修改系统参数定义列表等维护操作仅对管理员开放。每当后台长耗时子进程结束或异常退出，系统向任务创建者推送站内通知。
 
 数据与基准管理模块采用日常接入数据维护与仿真数据集版本发布2层分离设计。在日常维护层，系统以社区为单位存储共享气象、分时段电价以及碳排放强度序列，以单栋建筑为单位存储刚需用电功率、设备参数以及上传批次记录。不同建筑的室温变化快慢会影响室温预测模型的输入与输出，相关研究也探索了在建筑之间迁移热模型的办法\cite{varathan2025transfer}。基于CGC-BiLSTM的研究则讨论了办公建筑多点温湿度预测\cite{zhao2025multitemp}。本平台当前为每栋建筑单独训练并保存模型，确保模型与对应的数据和设备配置绑定。数据集发布层，当用户勾选参与建筑并指定时间范围后，后台发布服务将共享序列与各楼序列按统一时间步长对齐拼接并换算为标准物理单位，生成符合CityLearn数据格式要求的配置JSON与各楼CSV表。正式生成发布包前，系统依次检查时间序列是否存在断点，核对设备参数与控制通道是否匹配，为每栋建筑训练导出室温预测模型，并调用CityLearn试运行24个时间步确认环境能够正常复位和推进。此后即便日常维护层继续追加或修正记录，已发布版本目录依然保持只读。用户还可直接在已发布版本上一键发起无控制基准（NoControl）初步评估，建立该数据集场景的性能对比基准。
 
@@ -72,8 +80,8 @@ CityLearn与Python训练库 & 环境模拟和策略训练 & 复用已有模型�
 \end{figure}
 
 平台将每次任务的完整输出保存在任务目录下，并在社区评估存储模型中使用评估任务ID、候选控制器名称、统计层级与建筑编号组成组合键，使同栋建筑在不同任务或不同超参数批次下的电费与不适比例互不覆盖。由此，研究人员既能按脚本查看最新一次评估的摘要，也能在新版评估表中对比同一算法在不同奖励权重或不同训练轮数下的微调差异。表\ref{tab:db-entities}与表\ref{tab:community-storage}分别列出了核心业务表、磁盘目录以及社区评估对象的存储职责分工。
-\begin{table}[!htbp]
-\centering
+\begin{table}[H]
+\centering\linespread{1}\selectfont
 \bicaption{实际关系表与文件的存储分工}{Storage responsibilities of actual tables and files}
 \label{tab:db-entities}
 \begin{tabular}{P{10em}P{10em}P{9em}}
@@ -89,8 +97,8 @@ CityLearn与Python训练库 & 环境模拟和策略训练 & 复用已有模型�
 \bottomrule
 \end{tabular}
 \end{table}
-\begin{table}[!htbp]
-\centering
+\begin{table}[H]
+\centering\linespread{1}\selectfont
 \bicaption{新增社区数据与评估对象的存储关系}{Storage relationships for community data and assessment objects}
 \label{tab:community-storage}
 \begin{tabular}{P{8em}P{11em}P{10em}}
@@ -107,6 +115,30 @@ CityLearn与Python训练库 & 环境模拟和策略训练 & 复用已有模型�
 \end{table}
 
 根据表\ref{tab:db-entities}与表\ref{tab:community-storage}的存储设计，数据集发布编号与评估任务编号共同建立了双向可追溯的对应关系。发布编号锁定仿真输入环境，任务编号标识具体运行过程。查询某历史任务中指定建筑的运行曲线时，后端先按任务编号查出绑定的发布版本与结果目录，再联合建筑编号读取时序文件，避免误读其他实验数据。若怀疑源数据异常，也可顺着发布记录反向追溯到最初的导入批次号与上传文件。日常接入表与已发布版本包分离还解决了3项工程细节。一是数据库区分运行数据为零与记录缺失（空值），防止预处理把缺失时段补成零用电功率。二是多楼联合发布时求取公共时间交集并检查断档，确保各楼CSV起止时刻与总步数对齐。三是平台记录进程退出码、结果文件清单与完成步数，供任务状态和结果完整性复核。进程正常退出并不单独构成结果合格依据。缺少核心KPI表、完成步数不足或文件校验异常的历史记录，需要结合任务日志与磁盘结果清单进一步核查，不纳入完整任务比较与正式评分。
+
+在磁盘目录\texttt{outkpis/\{taskId\}/}中，单次训练与评估任务按表\ref{tab:artifact-files}的规范分别落盘指标层、机制层与溯源层产物。Java后端仅通过\texttt{exported\_kpis.csv}读取核心KPI并写入数据库表，避免直接扫描大体积日志或二进制轨迹。诊断与复现分析时，研究人员可依据\texttt{district\_summary.json}中记录的源码SHA-256组合摘要、依赖库版本及计算线程数指纹核查两次实验是否运行在一致的代码与硬件环境中，再逐层调取学习诊断表、奖励分解表与压缩轨迹数组定位策略行为差异。
+
+\begin{table}[H]
+\centering\linespread{1}\selectfont
+\bicaption{任务工作目录标准归档文件与数据粒度规范}{Standard archive files and data granularity in the task working directory}
+\label{tab:artifact-files}
+\zihao{5}%
+\setlength{\tabcolsep}{2pt}%
+\begin{tabularx}{\textwidth}{P{15.4em}P{6.8em}>{\centering\arraybackslash}X}
+\toprule
+文件或目录名 & 数据粒度 & 存储内容与平台用途 \\ \midrule
+\texttt{exported\_kpis.csv} & 单行汇总 & Java后端解析并入库核心绩效指标的统一入口 \\
+\texttt{district\_summary.json} & 单任务汇总 & 记录参数配置、主评价口径、早停状态及代码与运行时指纹 \\
+\texttt{district\_metrics.csv} & 逐评估轮次 & 记录全部基础绩效指标与电池剩余电量比例统计特征 \\
+\texttt{district\_rl\_diag.csv} & 逐训练轮次 & 记录采样环境步数、策略与价值损失函数值、熵系数及梯度范数 \\
+\texttt{district\_reward\_breakdown.csv} & 逐评估轮次 & 拆解社区超峰惩罚、谷期错峰激励及单楼电费与舒适奖励分量 \\
+\texttt{district\_discomfort\_curve.csv} & 逐评估轮次 & 记录各楼冷热不适比例变化趋势及早停收敛判定计数 \\
+\texttt{district\_perf.csv} & 逐训练轮次 & 统计采样更新、循环内评估与检查点存盘各阶段耗时占比 \\
+\texttt{district\_trace\_final.npz} & 逐建筑时间步 & 保存净用电功率、单步奖励、设备动作与电池SOC原始序列 \\
+\texttt{checkpoints/} & 逐最优刷新 & 保存验证择优模型检查点与末轮权重供后续评估加载 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{本章小结}
 本章结合多建筑控制实验的实际流程，确定了平台的功能需求以及异步执行、结果追溯和按需加载三项工程要求。总体设计采用Vue、Spring Boot、Python和MySQL组成的B/S四层架构，划分出系统管理、数据与基准管理、算法与异步任务管理、可视化与过程分析四个模块，以数据集发布ID和父子任务ID把数据库记录同磁盘上的模型权重及轨迹文件对应起来。
